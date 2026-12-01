@@ -541,6 +541,13 @@ export class ComponentNormalizer extends BaseXmlNormalizer<Models.Component> {
     const evidence: SimpleXml.Element | undefined = spec.supportsComponentEvidence && data.evidence !== undefined
       ? this._factory.makeForComponentEvidence().normalize(data.evidence, options, 'evidence')
       : undefined
+    const authors: SimpleXml.Element | undefined = spec.supportsComponentAuthors && data.authors.size > 0
+      ? {
+          type: 'element',
+          name: 'authors',
+          children: this._factory.makeForOrganizationalContact().normalizeIterable(data.authors, options, 'author')
+        }
+      : undefined
     return {
       type: 'element',
       name: elementName,
@@ -550,6 +557,7 @@ export class ComponentNormalizer extends BaseXmlNormalizer<Models.Component> {
       },
       children: [
         supplier,
+        authors,
         makeOptionalTextElement(data.author, 'author', normalizedString),
         makeOptionalTextElement(data.publisher, 'publisher', normalizedString),
         makeOptionalTextElement(data.group, 'group', normalizedString),
@@ -700,7 +708,7 @@ export class LicenseNormalizer extends BaseXmlNormalizer<Models.License> {
 
   #normalizeNamedLicense (data: Models.NamedLicense, options: NormalizerOptions): SimpleXml.Element {
     const spec = this._factory.spec
-    const url = escapeUri(data.url?.toString()) 
+    const url = escapeUri(data.url?.toString())
     const properties: SimpleXml.Element | undefined = spec.supportsProperties(data) && data.properties.size > 0
       ? {
         type: 'element',
@@ -731,7 +739,7 @@ export class LicenseNormalizer extends BaseXmlNormalizer<Models.License> {
 
   #normalizeSpdxLicense (data: Models.SpdxLicense, options: NormalizerOptions): SimpleXml.Element {
     const spec = this._factory.spec
-    const url = escapeUri(data.url?.toString())    
+    const url = escapeUri(data.url?.toString())
     const properties: SimpleXml.Element | undefined = spec.supportsProperties(data) && data.properties.size > 0
       ? {
         type: 'element',

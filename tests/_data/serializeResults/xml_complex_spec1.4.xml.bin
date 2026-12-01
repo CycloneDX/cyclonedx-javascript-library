@@ -81,6 +81,9 @@
         <component type="library" bom-ref="a-component">
             <name>a-component</name>
         </component>
+        <component type="library" bom-ref="component-with-authors">
+            <name>component-with-authors</name>
+        </component>
         <component type="library" bom-ref="component-with-licenseExpression">
             <name>component-with-licenseExpression</name>
             <licenses>
@@ -302,6 +305,7 @@
     </services>
     <dependencies>
         <dependency ref="a-component"/>
+        <dependency ref="component-with-authors"/>
         <dependency ref="component-with-licenseExpression"/>
         <dependency ref="component-with-licenses"/>
         <dependency ref="component-with-licenses-and-expression"/>

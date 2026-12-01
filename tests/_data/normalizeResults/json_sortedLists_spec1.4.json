@@ -115,6 +115,11 @@
     },
     {
       "type": "library",
+      "name": "component-with-authors",
+      "bom-ref": "component-with-authors"
+    },
+    {
+      "type": "library",
       "name": "component-with-licenseExpression",
       "bom-ref": "component-with-licenseExpression",
       "licenses": [
@@ -453,6 +458,9 @@
   "dependencies": [
     {
       "ref": "a-component"
+    },
+    {
+      "ref": "component-with-authors"
     },
     {
       "ref": "component-with-licenseExpression"
