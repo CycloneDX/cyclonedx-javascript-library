@@ -25,11 +25,11 @@ export abstract class PublicKey<T extends JSF.KeyType = JSF.KeyType>{
 }
 
 export class EcPublicKey extends PublicKey<JSF.KeyType.EC> {
-  crv: JSF.CurveName.P_256 | JSF.CurveName.P_384 | JSF.CurveName.P_521
+  crv: JSF.PublicKeyCRV.P_256 | JSF.PublicKeyCRV.P_384 | JSF.PublicKeyCRV.P_521
   x: string
   y: string
 
-  constructor(crv: JSF.CurveName.P_256 | JSF.CurveName.P_384 | JSF.CurveName.P_521, x: string, y: string) {
+  constructor(crv: JSF.PublicKeyCRV.P_256 | JSF.PublicKeyCRV.P_384 | JSF.PublicKeyCRV.P_521, x: string, y: string) {
     super(JSF.KeyType.EC)
     this.crv = crv
     this.x = x
@@ -38,10 +38,10 @@ export class EcPublicKey extends PublicKey<JSF.KeyType.EC> {
 }
 
 export class OkpPublicKey extends PublicKey<JSF.KeyType.OKP> {
-  crv: JSF.CurveName.Ed25519 | JSF.CurveName.Ed448
+  crv: JSF.PublicKeyCRV.Ed25519 | JSF.PublicKeyCRV.Ed448
   x: string
 
-  constructor(crv: JSF.CurveName.Ed25519 | JSF.CurveName.Ed448, x: string) {
+  constructor(crv: JSF.PublicKeyCRV.Ed25519 | JSF.PublicKeyCRV.Ed448, x: string) {
     super(JSF.KeyType.OKP)
     this.crv = crv
     this.x = x

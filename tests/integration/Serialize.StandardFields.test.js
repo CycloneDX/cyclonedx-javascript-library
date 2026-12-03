@@ -69,7 +69,7 @@ function createBomWithSignature() {
       certificatePath: ['path/to/cert'],
       excludes: [],
       keyId: 'key-id',
-      publicKey: new Models.Definition.EcPublicKey(Enums.JSF.CurveName.P_256, 'x', 'y')
+      publicKey: new Models.Definition.EcPublicKey(Enums.JSF.PublicKeyCRV['P-256'], 'x', 'y')
     }
   )
   standard.signature = new Models.Definition.Chain([

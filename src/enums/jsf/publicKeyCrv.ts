@@ -17,10 +17,10 @@ SPDX-License-Identifier: Apache-2.0
 Copyright (c) OWASP Foundation. All Rights Reserved.
 */
 
-export enum CurveName {
-  P_256 = 'P-256',
-  P_384 = 'P-384',
-  P_521 = 'P-521',
+export enum PublicKeyCRV {
+  'P-256' = 'P-256',
+  'P-384' = 'P-384',
+  'P-521' = 'P-521',
   Ed25519 = 'Ed25519',
   Ed448 = 'Ed448'
 }
