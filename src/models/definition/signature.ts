@@ -50,14 +50,17 @@ export class Signer extends Signature {
 }
 
 export class Signers extends Signature {
-  constructor(public readonly signers: Signer[]) {
+  constructor(public readonly signers: SignatureRepository) {
     super()
   }
 }
 
 export class Chain extends Signature {
-  constructor(public readonly chain: Signer[]) {
+  constructor(public readonly chain: SignatureRepository) {
     super()
   }
 }
+
+// SignatureRepository is not sortable, as the signature order is crucial
+export class SignatureRepository extends Array<Signer> {}
 

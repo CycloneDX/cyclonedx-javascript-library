@@ -1089,14 +1089,14 @@ export class SignatureNormalizer extends BaseJsonNormalizer<Models.Definition.Si
   normalize (signature: Models.Definition.Signature, options: NormalizerOptions): Normalized.Signature {
     switch (true) {
       case signature instanceof Signer:
-        return this.normalizeSigner(signature, options)
+        return this.#normalizeSigner(signature, options)
       case signature instanceof Chain:
         return {
-          chain: this.normalizeSigners(signature.chain, options)
+          chain: this.normalizeIterable(signature.chain, options)
         }
       case signature instanceof Signers:
         return {
-          signers: this.normalizeSigners(signature.signers, options)
+          signers: this.normalizeIterable(signature.signers, options)
         }
       /* c8 ignore start */
       default:
@@ -1106,7 +1106,7 @@ export class SignatureNormalizer extends BaseJsonNormalizer<Models.Definition.Si
     }
   }
 
-  normalizeSigner (signer: Signer, options: NormalizerOptions): Normalized.Signer {
+  #normalizeSigner (signer: Signer, options: NormalizerOptions): Normalized.Signer {
     return {
       algorithm: signer.algorithm,
       keyId: signer.keyId,
@@ -1117,8 +1117,8 @@ export class SignatureNormalizer extends BaseJsonNormalizer<Models.Definition.Si
     }
   }
 
-  normalizeSigners (data: Iterable<Models.Definition.Signer>, options: NormalizerOptions): Normalized.Signer[] {
-    return Array.from(data, signer => this.normalizeSigner(signer, options))
+  normalizeIterable (data: Models.Definition.SignatureRepository, options: NormalizerOptions): Normalized.Signer[] {
+    return data.map(signature => this.#normalizeSigner(signature, options))
   }
 }
 
