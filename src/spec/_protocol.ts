@@ -51,6 +51,7 @@ export interface _SpecProtocol {
   supportsServices: boolean
   supportsToolsComponentsServices: boolean
   supportsComponentAuthors: boolean
+  supportsStandardDefinitions: boolean
 }
 
 /**
@@ -83,6 +84,7 @@ export class _Spec implements _SpecProtocol {
   readonly #supportsToolsComponentsServices: boolean
   readonly #supportsLicenseProperties: boolean
   readonly #supportsComponentAuthors: boolean
+  readonly #supportsStandardDefinitions: boolean
 
   /* eslint-disable-next-line @typescript-eslint/max-params -- architectural decision */
   constructor (
@@ -107,7 +109,8 @@ export class _Spec implements _SpecProtocol {
     supportsServices: boolean,
     supportsToolsComponentsServices: boolean,
     supportsLicenseProperties: boolean,
-    supportsComponentAuthors: boolean
+    supportsComponentAuthors: boolean,
+    supportsStandardDefinitions: boolean
   ) {
     this.#version = version
     this.#formats = new Set(formats)
@@ -131,6 +134,7 @@ export class _Spec implements _SpecProtocol {
     this.#supportsToolsComponentsServices = supportsToolsComponentsServices
     this.#supportsLicenseProperties = supportsLicenseProperties
     this.#supportsComponentAuthors = supportsComponentAuthors
+    this.#supportsStandardDefinitions = supportsStandardDefinitions
   }
 
   get version (): Version {
@@ -226,5 +230,9 @@ export class _Spec implements _SpecProtocol {
 
   get supportsComponentAuthors (): boolean {
     return this.#supportsComponentAuthors
+  }
+
+  get supportsStandardDefinitions (): boolean {
+    return this.#supportsStandardDefinitions
   }
 }

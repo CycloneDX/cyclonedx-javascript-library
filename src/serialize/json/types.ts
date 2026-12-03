@@ -85,6 +85,65 @@ export namespace Normalized {
     externalReferences?: ExternalReference[]
     dependencies?: Dependency[]
     vulnerabilities?: Vulnerability[]
+    definitions?: Definition
+  }
+
+  export interface Definition {
+    standards?: Standard[]
+  }
+
+  export interface Standard {
+    'bom-ref'?: RefType
+    name?: string
+    version?: string
+    description?: string
+    owner?: string
+    requirements?: Requirement[]
+    levels?: StandardLevel[]
+    externalReferences?: ExternalReference[]
+    signature?: Signature
+  }
+
+  export type Signer = {
+    algorithm?: string
+    keyId?: string
+    publicKey?: PublicKey
+    certificatePath?: string[]
+    excludes?: string[]
+    value?: string
+  }
+
+  export type Chain = { chain: Signer[] }
+  export type Signers = { signers: Signer[] }
+  export type Signature = Signer | Chain | Signers
+
+  export type PublicKey = {
+    kty?: string
+    crv?: string
+    x?: string
+    y?: string
+    e?: string
+    n?: string
+  }
+
+  export interface Requirement {
+    'bom-ref'?: RefType
+    identifier?: string
+    title?: string
+    text?: string
+    descriptions?: string[]
+    openCre?: string[]
+    parent?: RefLinkType
+    properties?: Property[]
+    externalReferences?: ExternalReference[]
+  }
+
+  export interface StandardLevel {
+    'bom-ref'?: RefType
+    identifier?: string
+    title?: string
+    description?: string
+    requirements?: RefLinkType[]
   }
 
   export interface Metadata {

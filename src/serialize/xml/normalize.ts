@@ -157,6 +157,22 @@ export class Factory {
   makeForVulnerabilityAnalysis (): VulnerabilityAnalysisNormalizer {
     return new VulnerabilityAnalysisNormalizer(this)
   }
+
+  makeForDefinition (): DefinitionNormalizer {
+    return new DefinitionNormalizer(this)
+  }
+
+  makeForStandard (): StandardNormalizer {
+    return new StandardNormalizer(this)
+  }
+
+  makeForRequirement (): RequirementNormalizer {
+    return new RequirementNormalizer(this)
+  }
+
+  makeForStandardLevel (): StandardLevelNormalizer {
+    return new StandardLevelNormalizer(this)
+  }
 }
 
 const xmlNamespace: ReadonlyMap<SpecVersion, string> = new Map([
@@ -239,7 +255,10 @@ export class BomNormalizer extends BaseXmlNormalizer<Models.Bom> {
         this._factory.spec.supportsDependencyGraph
           ? this._factory.makeForDependencyGraph().normalize(data, options, 'dependencies')
           : undefined,
-        vulnerabilities
+        vulnerabilities,
+        this._factory.spec.supportsStandardDefinitions && data.definitions !== undefined
+          ? this._factory.makeForDefinition().normalize(data.definitions, options, 'definitions')
+          : undefined
       ].filter(isNotUndefined)
     }
   }
@@ -1278,6 +1297,158 @@ export class VulnerabilityAffectedVersionNormalizer extends BaseXmlNormalizer<Mo
         ? data.sorted()
         : Array.from(data)
     ).map(av => this.normalize(av, options, elementName))
+  }
+}
+
+export class DefinitionNormalizer extends BaseXmlNormalizer<Models.Definition> {
+  normalize (data: Models.Definition, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+    return {
+      type: 'element',
+      name: elementName,
+      children: data.standards.size > 0
+        ? [{
+            type: 'element',
+            name: 'standards',
+            children: this._factory.makeForStandard().normalizeIterable(data.standards, options, 'standard')
+          }]
+        : undefined
+    }
+  }
+}
+
+export class StandardNormalizer extends BaseXmlNormalizer<Models.Standard> {
+  normalize (data: Models.Standard, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+    if (data.signature !== undefined) {
+      // JSON signatures in XML aren't supported...
+      throw new TypeError('JSON signatures cannot be serialized as XML')
+    }
+    if (data.name === undefined || data.version === undefined ||
+        data.description === undefined || data.owner === undefined) {
+      throw new TypeError('Missing name, version, description or owner')
+    }
+    const requirements: SimpleXml.Element | undefined = data.requirements.size > 0
+      ? {
+          type: 'element',
+          name: 'requirements',
+          children: this._factory.makeForRequirement().normalizeIterable(data.requirements, options, 'requirement')
+        }
+      : undefined
+    const levels: SimpleXml.Element | undefined = data.levels.size > 0
+      ? {
+          type: 'element',
+          name: 'levels',
+          children: this._factory.makeForStandardLevel().normalizeIterable(data.levels, options, 'level')
+        }
+      : undefined
+    const externalReferences: SimpleXml.Element | undefined = data.externalReferences.size > 0
+      ? {
+          type: 'element',
+          name: 'externalReferences',
+          children: this._factory.makeForExternalReference().normalizeIterable(data.externalReferences, options, 'reference')
+        }
+      : undefined
+    return {
+      type: 'element',
+      name: elementName,
+      attributes: { 'bom-ref': data.bomRef?.value },
+      children: [
+        makeTextElement(data.name, 'name'),
+        makeTextElement(data.version, 'version'),
+        makeTextElement(data.description, 'description'),
+        makeTextElement(data.owner, 'owner'),
+        requirements,
+        levels,
+        externalReferences
+      ].filter(isNotUndefined)
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.Standard>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(standard => this.normalize(standard, options, elementName))
+  }
+}
+
+export class RequirementNormalizer extends BaseXmlNormalizer<Models.Requirement> {
+  normalize (data: Models.Requirement, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+    const descriptions: SimpleXml.Element | undefined = data.descriptions !== undefined
+      ? {
+          type: 'element',
+          name: 'descriptions',
+          children: data.descriptions.map(description => makeTextElement(description, 'description'))
+        }
+      : undefined
+    const properties: SimpleXml.Element | undefined = data.properties.size > 0
+      ? {
+          type: 'element',
+          name: 'properties',
+          children: this._factory.makeForProperty().normalizeIterable(data.properties, options, 'property')
+        }
+      : undefined
+    const externalReferences: SimpleXml.Element | undefined = data.externalReferences.size > 0
+      ? {
+          type: 'element',
+          name: 'externalReferences',
+          children: this._factory.makeForExternalReference().normalizeIterable(data.externalReferences, options, 'reference')
+        }
+      : undefined
+    return {
+      type: 'element',
+      name: elementName,
+      attributes: { 'bom-ref': data.bomRef?.value },
+      children: [
+        data.identifier === undefined ? undefined : makeTextElement(data.identifier, 'identifier'),
+        data.title === undefined ? undefined : makeTextElement(data.title, 'title'),
+        data.text === undefined ? undefined : makeTextElement(data.text, 'text'),
+        descriptions,
+        ...(data.openCre ?? []).map(cre => makeTextElement(cre, 'openCre')),
+        data.parent === undefined ? undefined : makeTextElement(data.parent.toString(), 'parent'),
+        properties,
+        externalReferences
+      ].filter(isNotUndefined)
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.Requirement>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(requirement => this.normalize(requirement, options, elementName))
+  }
+}
+
+export class StandardLevelNormalizer extends BaseXmlNormalizer<Models.StandardLevel> {
+  normalize (data: Models.StandardLevel, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+    const requirements: SimpleXml.Element | undefined = data.requirements.size > 0
+      ? {
+          type: 'element',
+          name: 'requirements',
+          children: makeTextElementIter(Array.from(data.requirements, r => r.toString()), options, 'requirement')
+        }
+      : undefined
+    return {
+      type: 'element',
+      name: elementName,
+      attributes: { 'bom-ref': data.bomRef?.value },
+      children: [
+        data.identifier === undefined ? undefined : makeTextElement(data.identifier, 'identifier'),
+        data.title === undefined ? undefined : makeTextElement(data.title, 'title'),
+        data.description === undefined ? undefined : makeTextElement(data.description, 'description'),
+        requirements
+      ].filter(isNotUndefined)
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.StandardLevel>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(level => this.normalize(level, options, elementName))
   }
 }
 

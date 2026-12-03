@@ -47,6 +47,24 @@ export abstract class BaseSerializer<NormalizedBom> implements Serializer {
       yield bomRef
     }
     // endregion from vulnerabilities
+
+    // region from standards
+    for (const standard of bom.definitions?.standards ?? []) {
+      if (standard.bomRef !== undefined) {
+        yield standard.bomRef
+      }
+      for (const requirement of standard.requirements ?? []) {
+        if (requirement.bomRef !== undefined) {
+          yield requirement.bomRef
+        }
+      }
+      for (const level of standard.levels ?? []) {
+        if (level.bomRef !== undefined) {
+          yield level.bomRef
+        }
+      }
+    }
+    // endregion from standards
   }
 
   /**
