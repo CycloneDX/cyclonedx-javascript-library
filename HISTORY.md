@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 <!-- add unreleased items here -->
 
 * Added
-  * Introduced `authors` field to `Component` data model (via [#1550])
+  * Support `Component.authors` ([#1551] via [#1550])
 
 [#1550]: https://github.com/CycloneDX/cyclonedx-javascript-library/pull/1550
 [#1551]: https://github.com/CycloneDX/cyclonedx-javascript-library/issues/1551
