@@ -29,8 +29,8 @@ import { escapeUri } from '../../_helpers/uri'
 import type * as Models from '../../models'
 import { LicenseExpression, NamedLicense, SpdxLicense } from '../../models/license'
 import { NamedLifecycle } from '../../models/lifecycle'
-import { EcPublicKey, RsaPublicKey, OkpPublicKey } from "../../models/publicKey";
-import { Chain, Signer, Signers} from "../../models/signature";
+import { EcPublicKey, RsaPublicKey, OkpPublicKey } from "../../models/definition/publicKey";
+import { Chain, Signer, Signers} from "../../models/definition/signature";
 import { Tool, ToolRepository } from '../../models/tool'
 import { AffectedSingleVersion, AffectedVersionRange } from '../../models/vulnerability/affect'
 import { isSupportedSpdxId } from '../../spdx'
@@ -989,18 +989,18 @@ export class VulnerabilityAnalysisNormalizer extends BaseJsonNormalizer<Models.V
   }
 }
 
-export class DefinitionNormalizer extends BaseJsonNormalizer<Models.Definition> {
+export class DefinitionNormalizer extends BaseJsonNormalizer<Models.Definition.Definition> {
 
-  normalize (data: Models.Definition, options: NormalizerOptions): Normalized.Definition {
+  normalize (data: Models.Definition.Definition, options: NormalizerOptions): Normalized.Definition {
     return {
       standards: this._factory.makeForStandard().normalizeIterable(data.standards, options)
     }
   }
 }
 
-export class StandardNormalizer extends BaseJsonNormalizer<Models.Standard> {
+export class StandardNormalizer extends BaseJsonNormalizer<Models.Definition.Standard> {
 
-  normalize (standard: Models.Standard, options: NormalizerOptions): Normalized.Standard {
+  normalize (standard: Models.Definition.Standard, options: NormalizerOptions): Normalized.Standard {
     const externalReferences = (refs: Models.ExternalReferenceRepository | undefined): Normalized.ExternalReference[] | undefined =>
       refs !== undefined && refs.size > 0
         ? this._factory.makeForExternalReference().normalizeIterable(refs, options)
@@ -1018,7 +1018,7 @@ export class StandardNormalizer extends BaseJsonNormalizer<Models.Standard> {
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.Standard>, options: NormalizerOptions): Normalized.Standard[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Standard>, options: NormalizerOptions): Normalized.Standard[] {
     return (
       options.sortLists ?? false
         ? data.sorted()
@@ -1027,9 +1027,9 @@ export class StandardNormalizer extends BaseJsonNormalizer<Models.Standard> {
   }
 }
 
-export class RequirementNormalizer extends BaseJsonNormalizer<Models.Requirement> {
+export class RequirementNormalizer extends BaseJsonNormalizer<Models.Definition.Requirement> {
 
-  normalize (requirement: Models.Requirement, options: NormalizerOptions): Normalized.Requirement {
+  normalize (requirement: Models.Definition.Requirement, options: NormalizerOptions): Normalized.Requirement {
     const externalReferences = (refs: Models.ExternalReferenceRepository | undefined): Normalized.ExternalReference[] | undefined =>
       refs !== undefined && refs.size > 0
         ? this._factory.makeForExternalReference().normalizeIterable(refs, options)
@@ -1049,7 +1049,7 @@ export class RequirementNormalizer extends BaseJsonNormalizer<Models.Requirement
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.Requirement>, options: NormalizerOptions): Normalized.Requirement[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Requirement>, options: NormalizerOptions): Normalized.Requirement[] {
     return (
       options.sortLists ?? false
         ? data.sorted()
@@ -1058,9 +1058,9 @@ export class RequirementNormalizer extends BaseJsonNormalizer<Models.Requirement
   }
 }
 
-export class StandardLevelNormalizer extends BaseJsonNormalizer<Models.StandardLevel> {
+export class StandardLevelNormalizer extends BaseJsonNormalizer<Models.Definition.Level> {
 
-  normalize (level: Models.StandardLevel, options: NormalizerOptions): Normalized.StandardLevel {
+  normalize (level: Models.Definition.Level, options: NormalizerOptions): Normalized.StandardLevel {
     return {
       'bom-ref': level.bomRef?.value,
       identifier: level.identifier,
@@ -1075,7 +1075,7 @@ export class StandardLevelNormalizer extends BaseJsonNormalizer<Models.StandardL
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.StandardLevel>, options: NormalizerOptions): Normalized.StandardLevel[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Level>, options: NormalizerOptions): Normalized.StandardLevel[] {
     return (
       options.sortLists ?? false
         ? data.sorted()
@@ -1084,9 +1084,9 @@ export class StandardLevelNormalizer extends BaseJsonNormalizer<Models.StandardL
   }
 }
 
-export class SignatureNormalizer extends BaseJsonNormalizer<Models.Signature> {
+export class SignatureNormalizer extends BaseJsonNormalizer<Models.Definition.Signature> {
 
-  normalize (signature: Models.Signature, options: NormalizerOptions): Normalized.Signature {
+  normalize (signature: Models.Definition.Signature, options: NormalizerOptions): Normalized.Signature {
     switch (true) {
       case signature instanceof Signer:
         return this.normalizeSigner(signature, options)
@@ -1117,14 +1117,14 @@ export class SignatureNormalizer extends BaseJsonNormalizer<Models.Signature> {
     }
   }
 
-  normalizeSigners (data: Iterable<Models.Signer>, options: NormalizerOptions): Normalized.Signer[] {
+  normalizeSigners (data: Iterable<Models.Definition.Signer>, options: NormalizerOptions): Normalized.Signer[] {
     return Array.from(data, signer => this.normalizeSigner(signer, options))
   }
 }
 
-export class PublicKeyNormalizer extends BaseJsonNormalizer<Models.PublicKey> {
+export class PublicKeyNormalizer extends BaseJsonNormalizer<Models.Definition.PublicKey> {
 
-  normalize (publicKey: Models.PublicKey, options: NormalizerOptions): Normalized.PublicKey {
+  normalize (publicKey: Models.Definition.PublicKey, options: NormalizerOptions): Normalized.PublicKey {
     switch (true) {
       case publicKey instanceof EcPublicKey:
         return {

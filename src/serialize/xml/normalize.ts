@@ -1300,8 +1300,8 @@ export class VulnerabilityAffectedVersionNormalizer extends BaseXmlNormalizer<Mo
   }
 }
 
-export class DefinitionNormalizer extends BaseXmlNormalizer<Models.Definition> {
-  normalize (data: Models.Definition, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+export class DefinitionNormalizer extends BaseXmlNormalizer<Models.Definition.Definition> {
+  normalize (data: Models.Definition.Definition, options: NormalizerOptions, elementName: string): SimpleXml.Element {
     return {
       type: 'element',
       name: elementName,
@@ -1316,8 +1316,8 @@ export class DefinitionNormalizer extends BaseXmlNormalizer<Models.Definition> {
   }
 }
 
-export class StandardNormalizer extends BaseXmlNormalizer<Models.Standard> {
-  normalize (data: Models.Standard, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+export class StandardNormalizer extends BaseXmlNormalizer<Models.Definition.Standard> {
+  normalize (data: Models.Definition.Standard, options: NormalizerOptions, elementName: string): SimpleXml.Element {
     if (data.signature !== undefined) {
       // JSON signatures in XML aren't supported...
       throw new TypeError('JSON signatures cannot be serialized as XML')
@@ -1363,7 +1363,7 @@ export class StandardNormalizer extends BaseXmlNormalizer<Models.Standard> {
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.Standard>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Standard>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
     return (
       options.sortLists ?? false
         ? data.sorted()
@@ -1372,8 +1372,8 @@ export class StandardNormalizer extends BaseXmlNormalizer<Models.Standard> {
   }
 }
 
-export class RequirementNormalizer extends BaseXmlNormalizer<Models.Requirement> {
-  normalize (data: Models.Requirement, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+export class RequirementNormalizer extends BaseXmlNormalizer<Models.Definition.Requirement> {
+  normalize (data: Models.Definition.Requirement, options: NormalizerOptions, elementName: string): SimpleXml.Element {
     const descriptions: SimpleXml.Element | undefined = data.descriptions !== undefined
       ? {
           type: 'element',
@@ -1412,7 +1412,7 @@ export class RequirementNormalizer extends BaseXmlNormalizer<Models.Requirement>
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.Requirement>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Requirement>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
     return (
       options.sortLists ?? false
         ? data.sorted()
@@ -1421,8 +1421,8 @@ export class RequirementNormalizer extends BaseXmlNormalizer<Models.Requirement>
   }
 }
 
-export class StandardLevelNormalizer extends BaseXmlNormalizer<Models.StandardLevel> {
-  normalize (data: Models.StandardLevel, options: NormalizerOptions, elementName: string): SimpleXml.Element {
+export class StandardLevelNormalizer extends BaseXmlNormalizer<Models.Definition.Level> {
+  normalize (data: Models.Definition.Level, options: NormalizerOptions, elementName: string): SimpleXml.Element {
     const requirements: SimpleXml.Element | undefined = data.requirements.size > 0
       ? {
           type: 'element',
@@ -1443,7 +1443,7 @@ export class StandardLevelNormalizer extends BaseXmlNormalizer<Models.StandardLe
     }
   }
 
-  normalizeIterable (data: SortableIterable<Models.StandardLevel>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
+  normalizeIterable (data: SortableIterable<Models.Definition.Level>, options: NormalizerOptions, elementName: string): SimpleXml.Element[] {
     return (
       options.sortLists ?? false
         ? data.sorted()

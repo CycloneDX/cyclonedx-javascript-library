@@ -24,19 +24,19 @@ const { describe, it } = require('mocha')
 const { Models, Serialize, Spec, Validation, Enums } = require('../../')
 
 function createBom () {
-  const requirement = new Models.Requirement({ bomRef: new Models.BomRef('req-1'), identifier: 'R1', descriptions: ['Guidance'], openCre: ['CRE:123-456'] })
+  const requirement = new Models.Definition.Requirement({ bomRef: new Models.BomRef('req-1'), identifier: 'R1', descriptions: ['Guidance'], openCre: ['CRE:123-456'] })
   const bom = new Models.Bom({
-    definitions: new Models.Definition({
-      standards: new Models.StandardRepository([
-        new Models.Standard({
+    definitions: new Models.Definition.Definition({
+      standards: new Models.Definition.StandardRepository([
+        new Models.Definition.Standard({
           bomRef: new Models.BomRef('standard'),
           name: 'Example',
           version: '1',
           description: 'Example standard',
           owner: 'Example owner',
-          requirements: new Models.RequirementRepository([
+          requirements: new Models.Definition.RequirementRepository([
             requirement,
-            new Models.Requirement({
+            new Models.Definition.Requirement({
               bomRef: new Models.BomRef('child'),
               identifier: 'R2',
               parent: requirement.bomRef,
@@ -46,8 +46,8 @@ function createBom () {
               ])
             })
           ]),
-          levels: new Models.StandardLevelRepository([
-            new Models.StandardLevel({ bomRef: new Models.BomRef('level'), identifier: 'L1', requirements: new Models.BomRefRepository([requirement.bomRef]) })
+          levels: new Models.Definition.LevelRepository([
+            new Models.Definition.Level({ bomRef: new Models.BomRef('level'), identifier: 'L1', requirements: new Models.BomRefRepository([requirement.bomRef]) })
           ]),
           externalReferences: new Models.ExternalReferenceRepository([
             new Models.ExternalReference('https://example.com/standard', 'website')
@@ -62,17 +62,17 @@ function createBom () {
 function createBomWithSignature() {
   const { bom } = createBom()
   const [standard] = bom.definitions.standards
-  const signer = new Models.Signer(
+  const signer = new Models.Definition.Signer(
     'ES256',
     'signature',
     {
       certificatePath: ['path/to/cert'],
       excludes: [],
       keyId: 'key-id',
-      publicKey: new Models.EcPublicKey(Enums.CurveName.P_256, 'x', 'y')
+      publicKey: new Models.Definition.EcPublicKey(Enums.JSF.CurveName.P_256, 'x', 'y')
     }
   )
-  standard.signature = new Models.Chain([
+  standard.signature = new Models.Definition.Chain([
     signer
   ])
   return { bom, signer }

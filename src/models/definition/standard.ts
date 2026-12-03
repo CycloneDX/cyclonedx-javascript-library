@@ -17,9 +17,10 @@ SPDX-License-Identifier: Apache-2.0
 Copyright (c) OWASP Foundation. All Rights Reserved.
 */
 
-import { Comparable, SortableComparables } from '../_helpers/sortable';
-import { BomRef, BomRefRepository } from './bomRef'
-import { ExternalReferenceRepository } from './externalReference'
+import { Comparable, SortableComparables } from '../../_helpers/sortable';
+import { BomRef } from '../bomRef'
+import { ExternalReferenceRepository } from '../externalReference'
+import { LevelRepository } from './level';
 import { RequirementRepository } from './requirement';
 import type { Signature } from './signature';
 
@@ -30,45 +31,10 @@ export interface OptionalStandardProperties {
   description?: string
   owner?: string
   requirements?: RequirementRepository
-  levels?: StandardLevelRepository
+  levels?: LevelRepository
   externalReferences?: ExternalReferenceRepository
   signature?: Signature
 }
-
-export interface OptionalStandardLevelProperties {
-  bomRef?: BomRef
-  identifier?: string
-  title?: string
-  description?: string
-  requirements?: BomRefRepository
-}
-
-export class StandardLevel implements Comparable<StandardLevel>{
-  bomRef?: BomRef
-  identifier?: string
-  title?: string
-  description?: string
-  requirements: BomRefRepository
-
-  constructor(op: OptionalStandardLevelProperties = {}) {
-    this.bomRef = op.bomRef
-    this.identifier = op.identifier
-    this.title = op.title
-    this.description = op.description
-    this.requirements = op.requirements ?? new BomRefRepository()
-  }
-
-  compare (other: StandardLevel): number {
-    /* eslint-disable @typescript-eslint/strict-boolean-expressions -- run compares in weighted order */
-    return (this.identifier ?? '').localeCompare(other.identifier ?? '') ||
-      (this.title ?? '').localeCompare(other.title ?? '') ||
-      (this.description ?? '').localeCompare(other.description ?? '')
-    /* eslint-enable @typescript-eslint/strict-boolean-expressions */
-  }
-}
-
-export class StandardLevelRepository extends SortableComparables<StandardLevel> {}
-
 
 export class Standard implements Comparable<Standard> {
   bomRef?: BomRef
@@ -77,7 +43,7 @@ export class Standard implements Comparable<Standard> {
   description?: string
   owner?: string
   requirements: RequirementRepository
-  levels: StandardLevelRepository
+  levels: LevelRepository
   externalReferences: ExternalReferenceRepository
   signature?: Signature
 
@@ -88,7 +54,7 @@ export class Standard implements Comparable<Standard> {
     this.description = op.description
     this.owner = op.owner
     this.requirements = op.requirements ?? new RequirementRepository()
-    this.levels = op.levels ?? new StandardLevelRepository()
+    this.levels = op.levels ?? new LevelRepository()
     this.externalReferences = op.externalReferences ?? new ExternalReferenceRepository()
     this.signature = op.signature
   }

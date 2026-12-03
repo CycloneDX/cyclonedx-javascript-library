@@ -17,43 +17,43 @@ SPDX-License-Identifier: Apache-2.0
 Copyright (c) OWASP Foundation. All Rights Reserved.
 */
 
-import { KeyType, CurveName } from '../enums'
+import { JSF } from '../../enums'
 
 
-export abstract class PublicKey<T extends KeyType = KeyType>{
+export abstract class PublicKey<T extends JSF.KeyType = JSF.KeyType>{
   constructor(public readonly kty: T) {}
 }
 
-export class EcPublicKey extends PublicKey<KeyType.EC> {
-  crv: CurveName.P_256 | CurveName.P_384 | CurveName.P_521
+export class EcPublicKey extends PublicKey<JSF.KeyType.EC> {
+  crv: JSF.CurveName.P_256 | JSF.CurveName.P_384 | JSF.CurveName.P_521
   x: string
   y: string
 
-  constructor(crv: CurveName.P_256 | CurveName.P_384 | CurveName.P_521, x: string, y: string) {
-    super(KeyType.EC)
+  constructor(crv: JSF.CurveName.P_256 | JSF.CurveName.P_384 | JSF.CurveName.P_521, x: string, y: string) {
+    super(JSF.KeyType.EC)
     this.crv = crv
     this.x = x
     this.y = y
   }
 }
 
-export class OkpPublicKey extends PublicKey<KeyType.OKP> {
-  crv: CurveName.Ed25519 | CurveName.Ed448
+export class OkpPublicKey extends PublicKey<JSF.KeyType.OKP> {
+  crv: JSF.CurveName.Ed25519 | JSF.CurveName.Ed448
   x: string
 
-  constructor(crv: CurveName.Ed25519 | CurveName.Ed448, x: string) {
-    super(KeyType.OKP)
+  constructor(crv: JSF.CurveName.Ed25519 | JSF.CurveName.Ed448, x: string) {
+    super(JSF.KeyType.OKP)
     this.crv = crv
     this.x = x
   }
 }
 
-export class RsaPublicKey extends PublicKey<KeyType.RSA> {
+export class RsaPublicKey extends PublicKey<JSF.KeyType.RSA> {
   n: string
   e: string
 
   constructor(n: string, e: string) {
-    super(KeyType.RSA)
+    super(JSF.KeyType.RSA)
     this.n = n
     this.e = e
   }
