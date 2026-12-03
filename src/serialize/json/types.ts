@@ -150,6 +150,7 @@ export namespace Normalized {
     'bom-ref'?: RefType
     supplier?: OrganizationalEntity
     author?: string
+    authors?: OrganizationalContact[]
     publisher?: string
     group?: string
     version?: string

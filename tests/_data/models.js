@@ -328,6 +328,24 @@ function createComplexStructure () {
     )
   )
 
+  bom.components.add(
+    new Models.Component(
+      Enums.ComponentType.Library, 'component-with-authors', {
+        bomRef: 'component-with-authors',
+        authors: new Models.OrganizationalContactRepository([
+          new Models.OrganizationalContact({
+            name: 'A. Author',
+            email: 'a.author@example.com'
+          }),
+          new Models.OrganizationalContact({
+            name: 'B. Author',
+            email: 'b.author@example.com'
+          })
+        ])
+      }
+    )
+  )
+
   bom.services.add((function (service) {
     service.bomRef.value = 'some-service'
     service.provider = new Models.OrganizationalEntity({ name: 'Service Provider' })

@@ -404,6 +404,59 @@
           "name": "component",
           "attributes": {
             "type": "library",
+            "bom-ref": "component-with-authors"
+          },
+          "children": [
+            {
+              "type": "element",
+              "name": "authors",
+              "children": [
+                {
+                  "type": "element",
+                  "name": "author",
+                  "children": [
+                    {
+                      "type": "element",
+                      "name": "name",
+                      "children": "A. Author"
+                    },
+                    {
+                      "type": "element",
+                      "name": "email",
+                      "children": "a.author@example.com"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "name": "author",
+                  "children": [
+                    {
+                      "type": "element",
+                      "name": "name",
+                      "children": "B. Author"
+                    },
+                    {
+                      "type": "element",
+                      "name": "email",
+                      "children": "b.author@example.com"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "name": "name",
+              "children": "component-with-authors"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "name": "component",
+          "attributes": {
+            "type": "library",
             "bom-ref": "component-with-licenseExpression"
           },
           "children": [
@@ -1464,6 +1517,14 @@
           "name": "dependency",
           "attributes": {
             "ref": "a-component"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "name": "dependency",
+          "attributes": {
+            "ref": "component-with-authors"
           },
           "children": []
         },

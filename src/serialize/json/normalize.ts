@@ -405,6 +405,9 @@ export class ComponentNormalizer extends BaseJsonNormalizer<Models.Component> {
         ? undefined
         : this._factory.makeForOrganizationalEntity().normalize(data.supplier, options),
       author: data.author || undefined,
+      authors: spec.supportsComponentAuthors && data.authors.size > 0
+        ? this._factory.makeForOrganizationalContact().normalizeIterable(data.authors, options)
+        : undefined,
       publisher: data.publisher || undefined,
       description: data.description || undefined,
       scope: data.scope,
