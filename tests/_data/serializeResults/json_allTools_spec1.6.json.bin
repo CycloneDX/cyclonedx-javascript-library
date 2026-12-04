@@ -62,5 +62,62 @@
         ]
     },
     "components": [],
-    "dependencies": []
+    "dependencies": [],
+    "definitions": {
+        "standards": [
+            {
+                "bom-ref": "standard-bom-ref",
+                "name": "standard-name",
+                "version": "standard-version",
+                "description": "A standard definition for the BOM",
+                "owner": "standard-owner",
+                "requirements": [
+                    {
+                        "bom-ref": "requirement-bom-ref",
+                        "identifier": "requirement-identifier",
+                        "title": "requirement-title",
+                        "text": "requirement-text",
+                        "descriptions": [
+                            "requirement-description"
+                        ],
+                        "openCre": [
+                            "CRE:758-587"
+                        ],
+                        "parent": "standard-bom-ref",
+                        "properties": [
+                            {
+                                "name": "requirement-property-name",
+                                "value": "requirement-property-value"
+                            }
+                        ],
+                        "externalReferences": [
+                            {
+                                "url": "https://example.com/requirement/",
+                                "type": "website",
+                                "comment": "the requirement for this standard"
+                            }
+                        ]
+                    }
+                ],
+                "levels": [
+                    {
+                        "bom-ref": "level-bom-ref",
+                        "identifier": "level-identifier",
+                        "title": "level-title",
+                        "description": "A level definition for the BOM",
+                        "requirements": [
+                            "requirement-bom-ref"
+                        ]
+                    }
+                ],
+                "externalReferences": [
+                    {
+                        "url": "https://example.com/standard-definition/",
+                        "type": "website",
+                        "comment": "the standard definition for this BOM"
+                    }
+                ]
+            }
+        ]
+    }
 }

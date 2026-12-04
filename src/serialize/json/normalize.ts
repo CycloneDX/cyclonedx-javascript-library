@@ -29,6 +29,8 @@ import { escapeUri } from '../../_helpers/uri'
 import type * as Models from '../../models'
 import { LicenseExpression, NamedLicense, SpdxLicense } from '../../models/license'
 import { NamedLifecycle } from '../../models/lifecycle'
+import { EcPublicKey, RsaPublicKey, OkpPublicKey } from "../../models/definition/publicKey";
+import { Chain, Signer, Signers} from "../../models/definition/signature";
 import { Tool, ToolRepository } from '../../models/tool'
 import { AffectedSingleVersion, AffectedVersionRange } from '../../models/vulnerability/affect'
 import { isSupportedSpdxId } from '../../spdx'
@@ -154,6 +156,30 @@ export class Factory {
   makeForVulnerabilityAnalysis (): VulnerabilityAnalysisNormalizer {
     return new VulnerabilityAnalysisNormalizer(this)
   }
+
+  makeForDefinition (): DefinitionNormalizer {
+    return new DefinitionNormalizer(this)
+  }
+
+  makeForStandard (): StandardNormalizer {
+    return new StandardNormalizer(this)
+  }
+
+  makeForRequirement (): RequirementNormalizer {
+    return new RequirementNormalizer(this)
+  }
+
+  makeForStandardLevel (): StandardLevelNormalizer {
+    return new StandardLevelNormalizer(this)
+  }
+
+  makeForSignature (): SignatureNormalizer {
+    return new SignatureNormalizer(this)
+  }
+
+  makeForPublicKey (): PublicKeyNormalizer {
+    return new PublicKeyNormalizer(this)
+  }
 }
 
 const schemaUrl: ReadonlyMap<SpecVersion, string> = new Map([
@@ -213,6 +239,9 @@ export class BomNormalizer extends BaseJsonNormalizer<Models.Bom> {
         : undefined,
       vulnerabilities: this._factory.spec.supportsVulnerabilities && data.vulnerabilities.size > 0
         ? this._factory.makeForVulnerability().normalizeIterable(data.vulnerabilities, options)
+        : undefined,
+      definitions: this._factory.spec.supportsStandardDefinitions && data.definitions !== undefined
+        ? this._factory.makeForDefinition().normalize(data.definitions, options)
         : undefined
     }
   }
@@ -956,6 +985,171 @@ export class VulnerabilityAnalysisNormalizer extends BaseJsonNormalizer<Models.V
           )
         : undefined,
       detail: data.detail
+    }
+  }
+}
+
+export class DefinitionNormalizer extends BaseJsonNormalizer<Models.Definition.Definition> {
+
+  normalize (data: Models.Definition.Definition, options: NormalizerOptions): Normalized.Definition {
+    return {
+      standards: this._factory.makeForStandard().normalizeIterable(data.standards, options)
+    }
+  }
+}
+
+export class StandardNormalizer extends BaseJsonNormalizer<Models.Definition.Standard> {
+
+  normalize (standard: Models.Definition.Standard, options: NormalizerOptions): Normalized.Standard {
+    const externalReferences = (refs: Models.ExternalReferenceRepository | undefined): Normalized.ExternalReference[] | undefined =>
+      refs !== undefined && refs.size > 0
+        ? this._factory.makeForExternalReference().normalizeIterable(refs, options)
+        : undefined
+    return {
+      'bom-ref': standard.bomRef?.value,
+      name: standard.name,
+      version: standard.version,
+      description: standard.description,
+      owner: standard.owner,
+      requirements: this._factory.makeForRequirement().normalizeIterable(standard.requirements, options),
+      levels: this._factory.makeForStandardLevel().normalizeIterable(standard.levels, options),
+      externalReferences: externalReferences(standard.externalReferences),
+      signature: standard.signature === undefined ? undefined : this._factory.makeForSignature().normalize(standard.signature, options)
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.Definition.Standard>, options: NormalizerOptions): Normalized.Standard[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(standard => this.normalize(standard, options))
+  }
+}
+
+export class RequirementNormalizer extends BaseJsonNormalizer<Models.Definition.Requirement> {
+
+  normalize (requirement: Models.Definition.Requirement, options: NormalizerOptions): Normalized.Requirement {
+    const externalReferences = (refs: Models.ExternalReferenceRepository | undefined): Normalized.ExternalReference[] | undefined =>
+      refs !== undefined && refs.size > 0
+        ? this._factory.makeForExternalReference().normalizeIterable(refs, options)
+        : undefined
+    return {
+      'bom-ref': requirement.bomRef?.value,
+      identifier: requirement.identifier,
+      title: requirement.title,
+      text: requirement.text,
+      descriptions: requirement.descriptions,
+      openCre: requirement.openCre,
+      parent: requirement.parent === undefined ? undefined : requirement.parent.toString(),
+      properties: requirement.properties !== undefined && requirement.properties.size > 0
+        ? this._factory.makeForProperty().normalizeIterable(requirement.properties, options)
+        : undefined,
+      externalReferences: externalReferences(requirement.externalReferences)
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.Definition.Requirement>, options: NormalizerOptions): Normalized.Requirement[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(requirement => this.normalize(requirement, options))
+  }
+}
+
+export class StandardLevelNormalizer extends BaseJsonNormalizer<Models.Definition.Level> {
+
+  normalize (level: Models.Definition.Level, options: NormalizerOptions): Normalized.StandardLevel {
+    return {
+      'bom-ref': level.bomRef?.value,
+      identifier: level.identifier,
+      title: level.title,
+      description: level.description,
+      requirements: level.requirements.size > 0
+        ? normalizeStringableIter(
+            Array.from(level.requirements, r => r.toString()),
+            options
+          )
+        : undefined
+    }
+  }
+
+  normalizeIterable (data: SortableIterable<Models.Definition.Level>, options: NormalizerOptions): Normalized.StandardLevel[] {
+    return (
+      options.sortLists ?? false
+        ? data.sorted()
+        : Array.from(data)
+    ).map(level => this.normalize(level, options))
+  }
+}
+
+export class SignatureNormalizer extends BaseJsonNormalizer<Models.Definition.Signature> {
+
+  normalize (signature: Models.Definition.Signature, options: NormalizerOptions): Normalized.Signature {
+    switch (true) {
+      case signature instanceof Signer:
+        return this.#normalizeSigner(signature, options)
+      case signature instanceof Chain:
+        return {
+          chain: this.normalizeIterable(signature.chain, options)
+        }
+      case signature instanceof Signers:
+        return {
+          signers: this.normalizeIterable(signature.signers, options)
+        }
+      /* c8 ignore start */
+      default:
+        // this case is expected to never happen - and therefore is undocumented
+        throw new TypeError('Unexpected Signature type')
+      /* c8 ignore end */
+    }
+  }
+
+  #normalizeSigner (signer: Signer, options: NormalizerOptions): Normalized.Signer {
+    return {
+      algorithm: signer.algorithm,
+      keyId: signer.keyId,
+      publicKey: signer.publicKey ? this._factory.makeForPublicKey().normalize(signer.publicKey, options) : undefined,
+      certificatePath: signer.certificatePath,
+      excludes: signer.excludes,
+      value: signer.value
+    }
+  }
+
+  normalizeIterable (data: Models.Definition.SignatureRepository, options: NormalizerOptions): Normalized.Signer[] {
+    return data.map(signature => this.#normalizeSigner(signature, options))
+  }
+}
+
+export class PublicKeyNormalizer extends BaseJsonNormalizer<Models.Definition.PublicKey> {
+
+  normalize (publicKey: Models.Definition.PublicKey, options: NormalizerOptions): Normalized.PublicKey {
+    switch (true) {
+      case publicKey instanceof EcPublicKey:
+        return {
+          kty: publicKey.kty,
+          crv: publicKey.crv,
+          x: publicKey.x,
+          y: publicKey.y
+        }
+      case publicKey instanceof RsaPublicKey:
+        return {
+          kty: publicKey.kty,
+          e: publicKey.e,
+          n: publicKey.n
+        }
+      case publicKey instanceof OkpPublicKey:
+        return {
+          kty: publicKey.kty,
+          crv: publicKey.crv,
+          x: publicKey.x
+        }
+      /* c8 ignore start */
+      default:
+        // this case is expected to never happen - and therefore is undocumented
+        throw new TypeError('Unexpected PublicKey type')
+      /* c8 ignore end */
     }
   }
 }

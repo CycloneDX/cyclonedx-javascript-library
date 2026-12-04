@@ -694,6 +694,56 @@ function createAllTools () {
       ])
     })
   )
+  bom.definitions = new Models.Definition.Definition()
+  bom.definitions.standards.add(
+    new Models.Definition.Standard({
+      bomRef: new Models.BomRef('standard-bom-ref'),
+      description: 'A standard definition for the BOM',
+      externalReferences: new Models.ExternalReferenceRepository([
+        new Models.ExternalReference(
+          'https://example.com/standard-definition/',
+          Enums.ExternalReferenceType.Website,
+          { comment: 'the standard definition for this BOM' }
+        )
+      ]),
+      levels: new Models.Definition.LevelRepository([
+        new Models.Definition.Level({
+          bomRef: new Models.BomRef('level-bom-ref'),
+          description: 'A level definition for the BOM',
+          identifier: 'level-identifier',
+          requirements: new Models.BomRefRepository([
+            new Models.BomRef('requirement-bom-ref')
+          ]),
+          title: 'level-title',
+        })
+      ]),
+      name: 'standard-name',
+      owner: 'standard-owner',
+      requirements: new Models.Definition.RequirementRepository([
+        new Models.Definition.Requirement({
+          bomRef: new Models.BomRef('requirement-bom-ref'),
+          description: 'A requirement for the standard',
+          identifier: 'requirement-identifier',
+          title: 'requirement-title',
+          descriptions: ['requirement-description'],
+          externalReferences: new Models.ExternalReferenceRepository([
+            new Models.ExternalReference(
+              'https://example.com/requirement/',
+              Enums.ExternalReferenceType.Website,
+              { comment: 'the requirement for this standard' }
+            )
+          ]),
+          openCre: ['CRE:758-587'],
+          parent: new Models.BomRef('standard-bom-ref'),
+          text: 'requirement-text',
+          properties: new Models.PropertyRepository([
+            new Models.Property('requirement-property-name', 'requirement-property-value')
+          ])
+        })
+      ]),
+      version: 'standard-version'
+    })
+  )
   return bom
 }
 

@@ -45,4 +45,51 @@
     </metadata>
     <components/>
     <dependencies/>
+    <definitions>
+        <standards>
+            <standard bom-ref="standard-bom-ref">
+                <name>standard-name</name>
+                <version>standard-version</version>
+                <description>A standard definition for the BOM</description>
+                <owner>standard-owner</owner>
+                <requirements>
+                    <requirement bom-ref="requirement-bom-ref">
+                        <identifier>requirement-identifier</identifier>
+                        <title>requirement-title</title>
+                        <text>requirement-text</text>
+                        <descriptions>
+                            <description>requirement-description</description>
+                        </descriptions>
+                        <openCre>CRE:758-587</openCre>
+                        <parent>standard-bom-ref</parent>
+                        <properties>
+                            <property name="requirement-property-name">requirement-property-value</property>
+                        </properties>
+                        <externalReferences>
+                            <reference type="website">
+                                <url>https://example.com/requirement/</url>
+                                <comment>the requirement for this standard</comment>
+                            </reference>
+                        </externalReferences>
+                    </requirement>
+                </requirements>
+                <levels>
+                    <level bom-ref="level-bom-ref">
+                        <identifier>level-identifier</identifier>
+                        <title>level-title</title>
+                        <description>A level definition for the BOM</description>
+                        <requirements>
+                            <requirement>requirement-bom-ref</requirement>
+                        </requirements>
+                    </level>
+                </levels>
+                <externalReferences>
+                    <reference type="website">
+                        <url>https://example.com/standard-definition/</url>
+                        <comment>the standard definition for this BOM</comment>
+                    </reference>
+                </externalReferences>
+            </standard>
+        </standards>
+    </definitions>
 </bom>

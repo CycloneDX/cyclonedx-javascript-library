@@ -20,6 +20,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import type { PositiveInteger } from '../types/integer'
 import { isPositiveInteger } from '../types/integer'
 import { ComponentRepository } from './component'
+import { Definition } from './definition'
 import { Metadata } from './metadata'
 import { ServiceRepository } from './service'
 import { VulnerabilityRepository } from './vulnerability/vulnerability'
@@ -31,6 +32,7 @@ export interface OptionalBomProperties {
   version?: Bom['version']
   vulnerabilities?: Bom['vulnerabilities']
   serialNumber?: Bom['serialNumber']
+  definitions?: Bom['definitions']
 }
 
 export class Bom {
@@ -38,6 +40,7 @@ export class Bom {
   components: ComponentRepository
   services: ServiceRepository
   vulnerabilities: VulnerabilityRepository
+  definitions?: Definition
 
   /** @see {@link version} */
   #version: PositiveInteger = 1
@@ -61,6 +64,7 @@ export class Bom {
     this.version = op.version ?? this.version
     this.vulnerabilities = op.vulnerabilities ?? new VulnerabilityRepository()
     this.serialNumber = op.serialNumber
+    this.definitions = op.definitions
   }
 
   get version (): PositiveInteger {
