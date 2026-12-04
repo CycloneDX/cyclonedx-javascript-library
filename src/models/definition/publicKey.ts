@@ -20,16 +20,18 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import { JSF } from '../../enums'
 
 
+type EcCurve = typeof JSF.PublicKeyCRV['P-256' | 'P-384' | 'P-521']
+
 export abstract class PublicKey<T extends JSF.KeyType = JSF.KeyType>{
   constructor(public readonly kty: T) {}
 }
 
 export class EcPublicKey extends PublicKey<JSF.KeyType.EC> {
-  crv: JSF.PublicKeyCRV.P_256 | JSF.PublicKeyCRV.P_384 | JSF.PublicKeyCRV.P_521
+  crv: EcCurve
   x: string
   y: string
 
-  constructor(crv: JSF.PublicKeyCRV.P_256 | JSF.PublicKeyCRV.P_384 | JSF.PublicKeyCRV.P_521, x: string, y: string) {
+  constructor(crv: EcCurve, x: string, y: string) {
     super(JSF.KeyType.EC)
     this.crv = crv
     this.x = x
