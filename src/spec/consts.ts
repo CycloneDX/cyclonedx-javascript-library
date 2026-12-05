@@ -88,6 +88,7 @@ export const Spec1dot2: Readonly<_SpecProtocol> = Object.freeze(new _Spec(
   false,
   false,
   false,
+  false,
   true,
   false,
   false,
@@ -150,6 +151,7 @@ export const Spec1dot3: Readonly<_SpecProtocol> = Object.freeze(new _Spec(
   false,
   [],
   true,
+  false,
   false,
   true,
   true,
@@ -224,6 +226,7 @@ export const Spec1dot4: Readonly<_SpecProtocol> = Object.freeze(new _Spec(
     VulnerabilityRatingMethod.Other
   ],
   true,
+  false,
   false,
   true,
   true,
@@ -327,6 +330,7 @@ export const Spec1dot5: Readonly<_SpecProtocol> = Object.freeze(new _Spec(
     VulnerabilityRatingMethod.Other
   ],
   true,
+  false,
   true,
   true,
   true,
