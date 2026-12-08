@@ -109,5 +109,11 @@ const decoder = {
       }
       return result;
     }
+  },
+  integer: (value: unknown): number => {
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+      throw new TypeError(`expected integer`)
+    }
+    return value
   }
 }
