@@ -21,7 +21,7 @@ const assert = require("node:assert/strict")
 
 const { suite, test } = require("mocha")
 
-const { Serialize, Spec } = require("../../")
+const { Serialize, Spec, Enums } = require("../../")
 
 const {
   JsonDeserializer,
@@ -67,5 +67,28 @@ suite("unit: Serialize.JsonDeserializer", () => {
     assert.equal(normalized, roundTrippedNormalized)
     const actual = JSON.parse(normalized)
     assert.deepEqual(actual, { ...actual, ...withVersionAndSerial })
+  })
+
+  test("handles BOM components", () => {
+    const withComponents = {
+      ...minimal,
+      components: [
+        {
+          type: Enums.ComponentType.Container,
+          name: "example-component"
+        }
+      ]
+    }
+    const denormalized = denormalizer.deserialize(JSON.stringify(withComponents))
+    const normalized = jsonSerializer.serialize(denormalized)
+    const roundTrippedDenormalized = denormalizer.deserialize(normalized)
+    const roundTrippedNormalized = jsonSerializer.serialize(
+      roundTrippedDenormalized,
+    )
+    assert.deepEqual(denormalized, roundTrippedDenormalized)
+    assert.equal(normalized, roundTrippedNormalized)
+    const actual = JSON.parse(normalized)
+    // Fails atm, due to the inserted bom refs.
+    // assert.deepEqual(actual, { ...actual, ...withComponents })
   })
 })

@@ -20,6 +20,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 /* eslint max-lines: 'off' -- mappings for the supported models */
 
 import { isObject } from '../../_helpers/object';
+import * as Enums from '../../enums';
 import * as Models from '../../models'
 import { Version } from '../../spec/enums'
 import { Normalized } from './types';
@@ -56,6 +57,14 @@ class Context {
         {
           version: d.optional('version', decoder.integer),
           serialNumber: d.optional('serialNumber', decoder.string),
+          components: new Models.ComponentRepository(d.array('components',
+            object<Models.Component, keyof Normalized.Component>(
+              (dc) => new Models.Component(
+                dc.required('type', decoder.enum(Enums.ComponentType)),
+                dc.required('name', decoder.string),
+              )
+            )
+          ))
         }
       )
     })(data)
@@ -89,6 +98,10 @@ class ObjectReader<K extends string = string> {
     this.#read.add(key)
     return this.has(key) ? this.required(key, decode) : undefined
   }
+
+  array<T> (key: K, decode: Decoder<T>): T[] {
+    return this.optional(key, decoder.array(decode)) ?? []
+  }
 }
 
 
@@ -120,5 +133,13 @@ const decoder = {
       throw new TypeError(`expected integer`)
     }
     return value
+  },
+  array: <T>(decode: Decoder<T>): Decoder<T[]> => {
+    return (value) => {
+      if (!Array.isArray(value)) {
+        throw new TypeError(`expected array`)
+      }
+      return value.map((item: unknown) => decode(item))
+    }
   }
 }
