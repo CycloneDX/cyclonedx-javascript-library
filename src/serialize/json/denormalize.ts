@@ -51,7 +51,12 @@ class Context {
 
       d.optional('$schema', decoder.string)
 
-      return new Models.Bom()
+      return new Models.Bom(
+        {
+          version: d.optional('version', decoder.integer),
+          serialNumber: d.optional('serialNumber', decoder.string),
+        }
+      )
     })(data)
   }
 

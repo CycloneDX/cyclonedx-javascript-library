@@ -50,4 +50,22 @@ suite("unit: Serialize.JsonDeserializer", () => {
     const actual = JSON.parse(normalized)
     assert.deepEqual(actual, { ...actual, ...minimal })
   })
+
+  test("handles BOM version and serialNumber", () => {
+    const withVersionAndSerial = {
+      ...minimal,
+      version: 1,
+      serialNumber: "urn:uuid:123e4567-e89b-12d3-a456-426614174000"
+    }
+    const denormalized = denormalizer.deserialize(JSON.stringify(withVersionAndSerial))
+    const normalized = jsonSerializer.serialize(denormalized)
+    const roundTrippedDenormalized = denormalizer.deserialize(normalized)
+    const roundTrippedNormalized = jsonSerializer.serialize(
+      roundTrippedDenormalized,
+    )
+    assert.deepEqual(denormalized, roundTrippedDenormalized)
+    assert.equal(normalized, roundTrippedNormalized)
+    const actual = JSON.parse(normalized)
+    assert.deepEqual(actual, { ...actual, ...withVersionAndSerial })
+  })
 })
