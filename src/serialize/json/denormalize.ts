@@ -22,6 +22,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import { isObject } from '../../_helpers/object';
 import * as Models from '../../models'
 import { Version } from '../../spec/enums'
+import { Normalized } from './types';
 
 
 export class BomDenormalizer {
@@ -35,7 +36,7 @@ export class BomDenormalizer {
 class Context {
 
   decode(data: unknown): Models.Bom {
-    return object(d => {
+    return object<Models.Bom, keyof Normalized.Bom>(d => {
       if (d.required('bomFormat', decoder.string) !== 'CycloneDX') {
         throw new TypeError(`expected CycloneDX for bomFormat`)
       }
@@ -64,7 +65,7 @@ class Context {
 
 export type Decoder<T> = (value: unknown) => T
 
-class ObjectReader {
+class ObjectReader<K extends string = string> {
   readonly #data: Record<string, unknown>
   readonly #read = new Set<string>()
 
@@ -79,23 +80,22 @@ class ObjectReader {
     return Object.hasOwn(this.#data, key) && this.#data[key] !== undefined
   }
 
-  required<T>(key: string, decode: Decoder<T>): T {
+  required<T>(key: K, decode: Decoder<T>): T {
     this.#read.add(key)
     return decode(Object.hasOwn(this.#data, key) ? this.#data[key] : undefined)
   }
 
-  optional<T>(key: string, decode: Decoder<T>): T | undefined {
+  optional<T>(key: K, decode: Decoder<T>): T | undefined {
     this.#read.add(key)
     return this.has(key) ? this.required(key, decode) : undefined
   }
 }
 
 
-function object<T>(decode: (reader: ObjectReader) => T): (value: unknown) => T {
+function object<T, K extends string = string>(decode: (reader: ObjectReader<K>) => T): Decoder<T> {
   return (value) => {
-    const reader = new ObjectReader(value)
-    const result = decode(reader)
-    return result
+    const reader = new ObjectReader<K>(value)
+    return decode(reader)
   }
 }
 
