@@ -1,0 +1,113 @@
+/*!
+This file is part of CycloneDX JavaScript Library.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+SPDX-License-Identifier: Apache-2.0
+Copyright (c) OWASP Foundation. All Rights Reserved.
+*/
+
+/* eslint max-lines: 'off' -- mappings for the supported models */
+
+import { isObject } from '../../_helpers/object';
+import * as Models from '../../models'
+import { Version } from '../../spec/enums'
+
+
+export class BomDenormalizer {
+
+  denormalize(data: unknown) {
+    return new Context().decode(data);
+  }
+}
+
+
+class Context {
+
+  decode(data: unknown): Models.Bom {
+    return object(d => {
+      if (d.required('bomFormat', decoder.string) !== 'CycloneDX') {
+        throw new TypeError(`expected CycloneDX for bomFormat`)
+      }
+
+      d.required('specVersion', decoder.enum({
+        v1dot2: Version.v1dot2,
+        v1dot3: Version.v1dot3,
+        v1dot4: Version.v1dot4,
+        v1dot5: Version.v1dot5,
+        v1dot6: Version.v1dot6,
+        v1dot7: Version.v1dot7
+      }))
+
+      d.optional('$schema', decoder.string)
+
+      return new Models.Bom()
+    })(data)
+  }
+
+}
+
+export type Decoder<T> = (value: unknown) => T
+
+class ObjectReader {
+  readonly #data: Record<string, unknown>
+  readonly #read = new Set<string>()
+
+  constructor(value: unknown) {
+    if (!isObject(value)) {
+      throw new TypeError(`ObjectReader: expected an object`)
+    }
+    this.#data = value;
+  }
+
+  has(key: string): boolean {
+    return Object.hasOwn(this.#data, key) && this.#data[key] !== undefined
+  }
+
+  required<T>(key: string, decode: Decoder<T>): T {
+    this.#read.add(key)
+    return decode(Object.hasOwn(this.#data, key) ? this.#data[key] : undefined)
+  }
+
+  optional<T>(key: string, decode: Decoder<T>): T | undefined {
+    this.#read.add(key)
+    return this.has(key) ? this.required(key, decode) : undefined
+  }
+}
+
+
+function object<T>(decode: (reader: ObjectReader) => T): (value: unknown) => T {
+  return (value) => {
+    const reader = new ObjectReader(value)
+    const result = decode(reader)
+    return result
+  }
+}
+
+const decoder = {
+  string: (value: unknown): string => {
+    if (typeof value !== 'string') {
+      throw new TypeError(`expected string`)
+    }
+    return value
+  },
+  enum: <T>(mapping: Record<string, T>): Decoder<T> => {
+    return (value: unknown): T => {
+      const result = Object.values(mapping).find(item => item === value)
+      if (result === undefined) {
+        throw new TypeError('unsupported value')
+      }
+      return result;
+    }
+  }
+}

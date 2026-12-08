@@ -1,0 +1,53 @@
+/*!
+This file is part of CycloneDX JavaScript Library.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+SPDX-License-Identifier: Apache-2.0
+Copyright (c) OWASP Foundation. All Rights Reserved.
+*/
+
+const assert = require("node:assert/strict")
+
+const { suite, test } = require("mocha")
+
+const { Serialize, Spec } = require("../../")
+
+const {
+  JsonDeserializer,
+  JsonSerializer,
+  JSON: {
+    Normalize: { Factory },
+  },
+} = Serialize
+
+suite("unit: Serialize.JsonDeserializer", () => {
+  const normalizerFactory = new Factory(Spec.Spec1dot6)
+  const jsonSerializer = new JsonSerializer(normalizerFactory)
+  const denormalizer = new JsonDeserializer()
+  const minimal = { bomFormat: "CycloneDX", specVersion: "1.6" }
+  const minimalJSON = JSON.stringify(minimal)
+
+  test("handles minimal BOM round trip", () => {
+    const denormalized = denormalizer.deserialize(minimalJSON)
+    const normalized = jsonSerializer.serialize(denormalized)
+    const roundTrippedDenormalized = denormalizer.deserialize(normalized)
+    const roundTrippedNormalized = jsonSerializer.serialize(
+      roundTrippedDenormalized,
+    )
+    assert.deepEqual(denormalized, roundTrippedDenormalized)
+    assert.equal(normalized, roundTrippedNormalized)
+    const actual = JSON.parse(normalized)
+    assert.deepEqual(actual, { ...actual, ...minimal })
+  })
+})
