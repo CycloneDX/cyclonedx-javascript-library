@@ -69,13 +69,39 @@ suite("unit: Serialize.JsonDeserializer", () => {
     assert.deepEqual(actual, { ...actual, ...withVersionAndSerial })
   })
 
-  test("handles BOM components", () => {
+  test("handles nested BOM components", () => {
     const withComponents = {
       ...minimal,
       components: [
         {
           type: Enums.ComponentType.Container,
-          name: "example-component"
+          name: "example-component",
+          'bom-ref': "bom-ref",
+          author: "author",
+          copyright: "copyright",
+          description: "description",
+          group: "group",
+          publisher: "publisher",
+          purl: "purl",
+          scope: Enums.ComponentScope.Required,
+          version: "1.0.0",
+          cpe: "cpe:2.3:a:microsoft:internet_explorer:8.0.6001:beta:*:*:*:*:*:*",
+          components: [
+            {
+              type: Enums.ComponentType.Library,
+              name: "nested-component",
+              'bom-ref': "nested-bom-ref",
+              version: "3.2.1",
+              components: [
+                {
+                  type: Enums.ComponentType.Library,
+                  name: "nested-nested-component",
+                  'bom-ref': "nested-nested-bom-ref",
+                  version: "1.2.3"
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -88,7 +114,6 @@ suite("unit: Serialize.JsonDeserializer", () => {
     assert.deepEqual(denormalized, roundTrippedDenormalized)
     assert.equal(normalized, roundTrippedNormalized)
     const actual = JSON.parse(normalized)
-    // Fails atm, due to the inserted bom refs.
-    // assert.deepEqual(actual, { ...actual, ...withComponents })
+    assert.deepEqual(actual, { ...actual, ...withComponents })
   })
 })

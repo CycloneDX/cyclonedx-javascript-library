@@ -57,17 +57,36 @@ class Context {
         {
           version: d.optional('version', decoder.integer),
           serialNumber: d.optional('serialNumber', decoder.string),
-          components: new Models.ComponentRepository(d.array('components',
-            object<Models.Component, keyof Normalized.Component>(
-              (dc) => new Models.Component(
-                dc.required('type', decoder.enum(Enums.ComponentType)),
-                dc.required('name', decoder.string),
-              )
-            )
-          ))
+          components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
         }
       )
     })(data)
+  }
+
+
+
+  readonly#decoders: {
+    component: Decoder<Models.Component>
+  } = {
+    component: object<Models.Component, keyof Normalized.Component>(d => {
+      return new Models.Component(
+        d.required('type', decoder.enum(Enums.ComponentType)),
+        d.required('name', decoder.string),
+        {
+          bomRef: d.optional('bom-ref', decoder.string),
+          author: d.optional('author', decoder.string),
+          copyright: d.optional('copyright', decoder.string),
+          description: d.optional('description', decoder.string),
+          group: d.optional('group', decoder.string),
+          publisher: d.optional('publisher', decoder.string),
+          purl: d.optional('purl', decoder.string),
+          scope: d.optional('scope', decoder.enum(Enums.ComponentScope)),
+          version: d.optional('version', decoder.string),
+          cpe: d.optional('cpe', decoder.string),
+          components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
+        }
+      )
+    })
   }
 
 }
