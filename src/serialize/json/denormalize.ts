@@ -157,6 +157,18 @@ const lifecycle: Decoder<Models.Lifecycle> = (value, path) => {
   )(value, path)
 }
 
+const legacyTool: Decoder<Models.Tool> = object<Models.Tool, keyof Normalized.Tool>(d =>
+  new Models.Tool(
+    {
+      vendor: d.optional('vendor', string),
+      name: d.optional('name', string),
+      version: d.optional('version', string),
+      hashes: d.optional('hashes', hashes),
+      externalReferences: new Models.ExternalReferenceRepository(d.array('externalReferences', externalReference))
+    }
+  )
+)
+
 
 // #endregion Common decoders
 
@@ -189,35 +201,44 @@ class Context {
       // TODO: ensure tsc errors when a prop is missed, e.g. use "satisfies"
       return new Models.Bom(
         {
+          // TODO: use a positive integer decoder?
           version: d.optional('version', integer),
           serialNumber: d.optional('serialNumber', string),
           metadata: d.optional('metadata', this.#decoders.metadata),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
+          services: new Models.ServiceRepository(d.array('services', this.#decoders.service)),
         } satisfies Record<
-          Exclude<keyof Models.OptionalBomProperties, 'services' | 'vulnerabilities'>,
+          Exclude<keyof Models.OptionalBomProperties, 'vulnerabilities'>,
           unknown
         >
       )
     })(data, '$')
   }
 
-
+  // For now we keep the certain decoders in class, as dependency handling might require access to the context
   readonly #decoders: {
     component: Decoder<Models.Component>
     metadata: Decoder<Models.Metadata>
+    service: Decoder<Models.Service>
+    tools: Decoder<Models.Tools>
   } = {
     metadata: object<Models.Metadata, keyof Normalized.Metadata>(d =>
-      new Models.Metadata({
-        timestamp: d.optional('timestamp', date),
-        lifecycles: new Models.LifecycleRepository(d.array('lifecycles', lifecycle)),
-        // tools: d.optional('tools', tools),
-        authors: new Models.OrganizationalContactRepository(d.array('authors', contact)),
-        component: d.optional('component', this.#decoders.component),
-        manufacture: d.optional('manufacture', organization),
-        supplier: d.optional('supplier', organization),
-        licenses: new Models.LicenseRepository(d.array('licenses', license)),
-        properties: new Models.PropertyRepository(d.array('properties', property))
-      })
+      new Models.Metadata(
+        {
+          timestamp: d.optional('timestamp', date),
+          lifecycles: new Models.LifecycleRepository(d.array('lifecycles', lifecycle)),
+          tools: d.optional('tools', this.#decoders.tools),
+          authors: new Models.OrganizationalContactRepository(d.array('authors', contact)),
+          component: d.optional('component', this.#decoders.component),
+          manufacture: d.optional('manufacture', organization),
+          supplier: d.optional('supplier', organization),
+          licenses: new Models.LicenseRepository(d.array('licenses', license)),
+          properties: new Models.PropertyRepository(d.array('properties', property))
+        } satisfies Record<
+          keyof Models.OptionalMetadataProperties,
+          unknown
+        >
+      )
     ),
 
     component: object<Models.Component, keyof Normalized.Component>(d =>
@@ -245,9 +266,47 @@ class Context {
           supplier: d.optional('supplier', organization),
           swid: d.optional('swid', swid),
           evidence: d.optional('evidence', evidence)
-        }
+        } satisfies Record<
+          Exclude<keyof Models.OptionalComponentProperties, 'dependencies'>,
+          unknown
+        >
       )
-    )
+    ),
+
+    service: object<Models.Service, keyof Normalized.Service>(d =>
+      new Models.Service(
+        d.required('name', string),
+        {
+          bomRef: d.optional('bom-ref', string),
+          provider: d.optional('provider', organization),
+          group: d.optional('group', string),
+          version: d.optional('version', string),
+          description: d.optional('description', string),
+          licenses: new Models.LicenseRepository(d.array('licenses', license)),
+          externalReferences: new Models.ExternalReferenceRepository(d.array('externalReferences', externalReference)),
+          properties: new Models.PropertyRepository(d.array('properties', property)),
+          services: new Models.ServiceRepository(d.array('services', this.#decoders.service))
+        } satisfies Record<Exclude<keyof Models.OptionalServiceProperties, 'dependencies'>, unknown>
+      )
+    ),
+
+    tools: (value, path) =>
+      Array.isArray(value)
+        // The incoming value is an arr of legacy tools and transformed into the new tools model
+        ? new Models.Tools(
+            {
+              tools: new Models.ToolRepository(array(legacyTool)(value, path))
+            } satisfies Record<Exclude<keyof Models.OptionalToolsProperties, 'components' | 'services'>, unknown>
+          )
+        : object<Models.Tools, keyof Normalized.Tools>(d =>
+            new Models.Tools(
+              {
+                components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
+                services: new Models.ServiceRepository(d.array('services', this.#decoders.service))
+              } satisfies Record<Exclude<keyof Models.OptionalToolsProperties, 'tools'>, unknown>
+            )
+          )(value, path),
+
   }
 
 }
