@@ -114,6 +114,30 @@ suite("unit: Serialize.JsonDeserializer", () => {
                 }
               ]
             }
+          ],
+          licenses: [
+            { 
+              license: {
+                id: "MIT"
+              }
+            },
+            {
+              license: {
+                name: "Custom License",
+                acknowledgement: Enums.LicenseAcknowledgement.Declared,
+                text: {
+                  contentType: "text/plain",
+                  content: "Custom License Text"
+                },
+                url: "https://example.com/custom-license",
+                properties: [
+                  {
+                    name: "custom-property",
+                    value: "custom-value"
+                  }
+                ]
+              }
+            }
           ]
         }
       ]

@@ -19,12 +19,14 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 
 /* eslint max-lines: 'off' -- mappings for the supported models */
 
+
 import * as Enums from '../../enums';
 import * as Models from '../../models'
 import type { Decoder } from './_read'
-import { object, string, enumeration, integer } from './_read'
+import { object, string, enumeration, integer, panic } from './_read'
 import { Version } from '../../spec/enums'
 import { Normalized } from './types';
+import { isObject } from '../../_helpers/object';
 
 // #region Common decoders
 const contact = object<Models.OrganizationalContact, keyof Normalized.OrganizationalContact>(d => new Models.OrganizationalContact({
@@ -37,6 +39,42 @@ const property = object<Models.Property, keyof Normalized.Property>(d => new Mod
   d.required('name', string),
   d.optional('value', string) ?? ''
 ))
+
+const attachment = object<Models.Attachment, keyof Normalized.Attachment>(d => new Models.Attachment(
+  d.optional('content', string) ?? '',
+  {
+    contentType: d.optional('contentType', string),
+    encoding: d.optional('encoding', enumeration(Enums.AttachmentEncoding))
+  }
+))
+
+const licenseExpression = object<Models.LicenseExpression, keyof Normalized.LicenseExpression>(d => {
+  const result = new Models.LicenseExpression(d.required('expression', string))
+  result.acknowledgement = d.optional('acknowledgement', enumeration(Enums.LicenseAcknowledgement))
+  return result
+})
+
+type LicenseBodyKeys = keyof Normalized.NamedLicense['license'] | keyof Normalized.SpdxLicense['license']
+
+const namedOrSpdxLicense = object<Models.NamedLicense | Models.SpdxLicense, keyof Normalized.NamedLicense>(
+  d => d.required('license', object<Models.NamedLicense | Models.SpdxLicense, LicenseBodyKeys>(l => {
+    const id = l.optional('id', string)
+    const options = {
+      acknowledgement: l.optional('acknowledgement', enumeration(Enums.LicenseAcknowledgement)),
+      text: l.optional('text', attachment),
+      url: l.optional('url', string),
+      properties: new Models.PropertyRepository(l.array('properties', property))
+    }
+    return id === undefined
+      ? new Models.NamedLicense(l.required('name', string), options)
+      : new Models.SpdxLicense(id, options)
+  }))
+)
+
+const license: Decoder<Models.License> = (value, path) =>
+  isObject(value) && Object.hasOwn(value, 'expression')
+    ? licenseExpression(value, path)
+    : namedOrSpdxLicense(value, path)
 
 // #endregion Common decoders
 
@@ -53,7 +91,7 @@ class Context {
   decode(data: unknown): Models.Bom {
     return object<Models.Bom, keyof Normalized.Bom>(d => {
       if (d.required('bomFormat', string) !== 'CycloneDX') {
-        throw new TypeError(`expected CycloneDX for bomFormat`)
+        panic(`${d.path}.bomFormat`, `expected CycloneDX`)
       }
 
       d.required('specVersion', enumeration({
@@ -74,9 +112,8 @@ class Context {
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
         }
       )
-    })(data)
+    })(data, '$')
   }
-
 
 
   readonly #decoders: {
@@ -100,7 +137,8 @@ class Context {
           // TODO: CPE decoder?
           cpe: d.optional('cpe', string),
           properties: new Models.PropertyRepository(d.array('properties', property)),
-          components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
+          components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
+          licenses: new Models.LicenseRepository(d.array('licenses', license))
         }
       )
     })
