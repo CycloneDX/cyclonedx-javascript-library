@@ -19,11 +19,26 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 
 /* eslint max-lines: 'off' -- mappings for the supported models */
 
-import { isObject } from '../../_helpers/object';
 import * as Enums from '../../enums';
 import * as Models from '../../models'
+import type { Decoder } from './_read'
+import { object, string, enumeration, integer } from './_read'
 import { Version } from '../../spec/enums'
 import { Normalized } from './types';
+
+// #region Common decoders
+const contact = object<Models.OrganizationalContact, keyof Normalized.OrganizationalContact>(d => new Models.OrganizationalContact({
+  name: d.optional('name', string),
+  email: d.optional('email', string),
+  phone: d.optional('phone', string)
+}))
+
+const property = object<Models.Property, keyof Normalized.Property>(d => new Models.Property(
+  d.required('name', string),
+  d.optional('value', string) ?? ''
+))
+
+// #endregion Common decoders
 
 
 export class BomDenormalizer {
@@ -33,16 +48,15 @@ export class BomDenormalizer {
   }
 }
 
-
 class Context {
 
   decode(data: unknown): Models.Bom {
     return object<Models.Bom, keyof Normalized.Bom>(d => {
-      if (d.required('bomFormat', decoder.string) !== 'CycloneDX') {
+      if (d.required('bomFormat', string) !== 'CycloneDX') {
         throw new TypeError(`expected CycloneDX for bomFormat`)
       }
 
-      d.required('specVersion', decoder.enum({
+      d.required('specVersion', enumeration({
         v1dot2: Version.v1dot2,
         v1dot3: Version.v1dot3,
         v1dot4: Version.v1dot4,
@@ -51,12 +65,12 @@ class Context {
         v1dot7: Version.v1dot7
       }))
 
-      d.optional('$schema', decoder.string)
-
+      d.optional('$schema', string)
+      // TODO: ensure tsc errors when a prop is missed, e.g. use "satisfies"
       return new Models.Bom(
         {
-          version: d.optional('version', decoder.integer),
-          serialNumber: d.optional('serialNumber', decoder.string),
+          version: d.optional('version', integer),
+          serialNumber: d.optional('serialNumber', string),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
         }
       )
@@ -65,24 +79,27 @@ class Context {
 
 
 
-  readonly#decoders: {
+  readonly #decoders: {
     component: Decoder<Models.Component>
   } = {
     component: object<Models.Component, keyof Normalized.Component>(d => {
       return new Models.Component(
-        d.required('type', decoder.enum(Enums.ComponentType)),
-        d.required('name', decoder.string),
+        d.required('type', enumeration(Enums.ComponentType)),
+        d.required('name', string),
         {
-          bomRef: d.optional('bom-ref', decoder.string),
-          author: d.optional('author', decoder.string),
-          copyright: d.optional('copyright', decoder.string),
-          description: d.optional('description', decoder.string),
-          group: d.optional('group', decoder.string),
-          publisher: d.optional('publisher', decoder.string),
-          purl: d.optional('purl', decoder.string),
-          scope: d.optional('scope', decoder.enum(Enums.ComponentScope)),
-          version: d.optional('version', decoder.string),
-          cpe: d.optional('cpe', decoder.string),
+          bomRef: d.optional('bom-ref', string),
+          author: d.optional('author', string),
+          authors: new Models.OrganizationalContactRepository(d.array('authors', contact)),
+          copyright: d.optional('copyright', string),
+          description: d.optional('description', string),
+          group: d.optional('group', string),
+          publisher: d.optional('publisher', string),
+          purl: d.optional('purl', string),
+          scope: d.optional('scope', enumeration(Enums.ComponentScope)),
+          version: d.optional('version', string),
+          // TODO: CPE decoder?
+          cpe: d.optional('cpe', string),
+          properties: new Models.PropertyRepository(d.array('properties', property)),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
         }
       )
@@ -91,74 +108,4 @@ class Context {
 
 }
 
-export type Decoder<T> = (value: unknown) => T
 
-class ObjectReader<K extends string = string> {
-  readonly #data: Record<string, unknown>
-  readonly #read = new Set<string>()
-
-  constructor(value: unknown) {
-    if (!isObject(value)) {
-      throw new TypeError(`ObjectReader: expected an object`)
-    }
-    this.#data = value;
-  }
-
-  has(key: string): boolean {
-    return Object.hasOwn(this.#data, key) && this.#data[key] !== undefined
-  }
-
-  required<T>(key: K, decode: Decoder<T>): T {
-    this.#read.add(key)
-    return decode(Object.hasOwn(this.#data, key) ? this.#data[key] : undefined)
-  }
-
-  optional<T>(key: K, decode: Decoder<T>): T | undefined {
-    this.#read.add(key)
-    return this.has(key) ? this.required(key, decode) : undefined
-  }
-
-  array<T> (key: K, decode: Decoder<T>): T[] {
-    return this.optional(key, decoder.array(decode)) ?? []
-  }
-}
-
-
-function object<T, K extends string = string>(decode: (reader: ObjectReader<K>) => T): Decoder<T> {
-  return (value) => {
-    const reader = new ObjectReader<K>(value)
-    return decode(reader)
-  }
-}
-
-const decoder = {
-  string: (value: unknown): string => {
-    if (typeof value !== 'string') {
-      throw new TypeError(`expected string`)
-    }
-    return value
-  },
-  enum: <T>(mapping: Record<string, T>): Decoder<T> => {
-    return (value: unknown): T => {
-      const result = Object.values(mapping).find(item => item === value)
-      if (result === undefined) {
-        throw new TypeError('unsupported value')
-      }
-      return result;
-    }
-  },
-  integer: (value: unknown): number => {
-    if (typeof value !== 'number' || !Number.isInteger(value)) {
-      throw new TypeError(`expected integer`)
-    }
-    return value
-  },
-  array: <T>(decode: Decoder<T>): Decoder<T[]> => {
-    return (value) => {
-      if (!Array.isArray(value)) {
-        throw new TypeError(`expected array`)
-      }
-      return value.map((item: unknown) => decode(item))
-    }
-  }
-}

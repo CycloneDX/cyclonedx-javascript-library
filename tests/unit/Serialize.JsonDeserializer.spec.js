@@ -78,6 +78,13 @@ suite("unit: Serialize.JsonDeserializer", () => {
           name: "example-component",
           'bom-ref': "bom-ref",
           author: "author",
+          authors: [
+            {
+              name: "author-name",
+              email: "author@example.com",
+              phone: "123-456-7890"
+            }
+          ],
           copyright: "copyright",
           description: "description",
           group: "group",
@@ -86,6 +93,12 @@ suite("unit: Serialize.JsonDeserializer", () => {
           scope: Enums.ComponentScope.Required,
           version: "1.0.0",
           cpe: "cpe:2.3:a:microsoft:internet_explorer:8.0.6001:beta:*:*:*:*:*:*",
+          properties: [
+            {
+              name: "p-name",
+              value: "p-value"
+            }
+          ],
           components: [
             {
               type: Enums.ComponentType.Library,
