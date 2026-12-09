@@ -23,7 +23,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import * as Enums from '../../enums';
 import * as Models from '../../models'
 import type { Decoder } from './_read'
-import { object, string, enumeration, integer, panic, array, boolean } from './_read'
+import { object, string, enumeration, integer, panic, array, boolean, date } from './_read'
 import { Version } from '../../spec/enums'
 import { Normalized } from './types';
 import { isObject } from '../../_helpers/object';
@@ -140,6 +140,24 @@ const evidence = object<Models.ComponentEvidence, keyof Normalized.ComponentEvid
   })
 )
 
+const lifecycle: Decoder<Models.Lifecycle> = (value, path) => {
+  if (isObject(value) && Object.hasOwn(value, 'phase')) {
+    return object<Models.Lifecycle, keyof Normalized.LifecyclePhase>(d =>
+      // TODO: why is there no LifecyclePhase Model...?
+      d.required('phase', enumeration(Enums.LifecyclePhase))
+    )(value, path)
+  }
+  return object<Models.Lifecycle, keyof Normalized.NamedLifecycle>(d =>
+    new Models.NamedLifecycle(
+      d.required('name', string),
+      {
+        description: d.optional('description', string)
+      }
+    )
+  )(value, path)
+}
+
+
 // #endregion Common decoders
 
 
@@ -173,8 +191,12 @@ class Context {
         {
           version: d.optional('version', integer),
           serialNumber: d.optional('serialNumber', string),
-          components: new Models.ComponentRepository(d.array('components', this.#decoders.component))
-        }
+          metadata: d.optional('metadata', this.#decoders.metadata),
+          components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
+        } satisfies Record<
+          Exclude<keyof Models.OptionalBomProperties, 'services' | 'vulnerabilities'>,
+          unknown
+        >
       )
     })(data, '$')
   }
@@ -182,9 +204,24 @@ class Context {
 
   readonly #decoders: {
     component: Decoder<Models.Component>
+    metadata: Decoder<Models.Metadata>
   } = {
-    component: object<Models.Component, keyof Normalized.Component>(d => {
-      return new Models.Component(
+    metadata: object<Models.Metadata, keyof Normalized.Metadata>(d =>
+      new Models.Metadata({
+        timestamp: d.optional('timestamp', date),
+        lifecycles: new Models.LifecycleRepository(d.array('lifecycles', lifecycle)),
+        // tools: d.optional('tools', tools),
+        authors: new Models.OrganizationalContactRepository(d.array('authors', contact)),
+        component: d.optional('component', this.#decoders.component),
+        manufacture: d.optional('manufacture', organization),
+        supplier: d.optional('supplier', organization),
+        licenses: new Models.LicenseRepository(d.array('licenses', license)),
+        properties: new Models.PropertyRepository(d.array('properties', property))
+      })
+    ),
+
+    component: object<Models.Component, keyof Normalized.Component>(d =>
+      new Models.Component(
         d.required('type', enumeration(Enums.ComponentType)),
         d.required('name', string),
         {
@@ -210,7 +247,7 @@ class Context {
           evidence: d.optional('evidence', evidence)
         }
       )
-    })
+    )
   }
 
 }

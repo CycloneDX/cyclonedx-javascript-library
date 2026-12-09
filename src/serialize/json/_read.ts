@@ -90,6 +90,14 @@ export function array<T>(decode: Decoder<T>): Decoder<T[]> {
   }
 }
 
+export function date(value: unknown, path: string): Date {
+  const result = new Date(string(value, path))
+  if (Number.isNaN(result.getTime())) {
+    panic(path, `invalid date`)
+  }
+  return result
+}
+
 export function panic(path: string, msg: string): never {
   throw new TypeError(`${path}: ${msg}`)
 }

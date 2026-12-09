@@ -73,13 +73,13 @@ suite("unit: Serialize.JsonDeserializer", () => {
 
   test('handles complex structure round trip', () => {
     const bom = createComplexStructure()
-    bom.metadata = new Models.Metadata();
+    // bom.metadata = new Models.Metadata();
     bom.services = new Models.ServiceRepository();
     bom.vulnerabilities = new Models.Vulnerability.VulnerabilityRepository();
 
     const normalized = jsonSerializer.serialize(bom, {})  
     const roundTripped = jsonSerializer.serialize(denormalizer.deserialize(normalized), {})
-    // Fails due to dependencies atm
+    // Fails due to dependencies & metadata.tools atm
     assert.equal(roundTripped, normalized)
   })
 })
