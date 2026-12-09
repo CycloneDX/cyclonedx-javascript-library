@@ -1,4 +1,5 @@
 import { isObject } from '../../_helpers/object';
+import { isInteger, isNonNegativeInteger, isPositiveInteger } from '../../types';
 
 export type Decoder<T> = (value: unknown, path: string) => T
 
@@ -64,6 +65,34 @@ export function boolean(value: unknown, path: string): boolean {
   return value
 }
 
+export function number(value: unknown, path: string): number {
+  if (typeof value !== 'number') {
+    panic(path, `expected number`)
+  }
+  return value
+}
+
+export function integer(value: unknown, path: string): number {
+  if (!isInteger(value)) {
+    panic(path, `expected integer`)
+  }
+  return value
+}
+
+export function positiveInteger(value: unknown, path: string): number {
+  if (!isPositiveInteger(value)) {
+    panic(path, `expected positive integer`)
+  }
+  return value
+}
+
+export function nonNegativeInteger(value: unknown, path: string): number {
+  if (!isNonNegativeInteger(value)) {
+    panic(path, `expected non-negative integer`)
+  }
+  return value
+}
+
 export function enumeration<T>(mapping: Record<string, T>): Decoder<T> {
   return (value: unknown, path: string): T => {
     const result = Object.values(mapping).find(item => item === value)
@@ -72,13 +101,6 @@ export function enumeration<T>(mapping: Record<string, T>): Decoder<T> {
     }
     return result;
   }
-}
-
-export function integer(value: unknown, path: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value)) {
-    panic(path, `expected integer`)
-  }
-  return value
 }
 
 export function array<T>(decode: Decoder<T>): Decoder<T[]> {

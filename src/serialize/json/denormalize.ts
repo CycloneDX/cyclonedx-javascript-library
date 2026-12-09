@@ -22,19 +22,22 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 
 import * as Enums from '../../enums';
 import * as Models from '../../models'
-import type { Decoder } from './_read'
-import { object, string, enumeration, integer, panic, array, boolean, date } from './_read'
+import type { Decoder, ObjectReader } from './_read'
+import { object, string, enumeration, integer, panic, array, boolean, date, positiveInteger, number, nonNegativeInteger } from './_read'
 import { Version } from '../../spec/enums'
+import { CweRepository } from '../../types/cwe'
 import { Normalized } from './types';
 import { isObject } from '../../_helpers/object';
 
 // #region Common decoders
 const contact = object<Models.OrganizationalContact, keyof Normalized.OrganizationalContact>(d =>
-  new Models.OrganizationalContact({
-    name: d.optional('name', string),
-    email: d.optional('email', string),
-    phone: d.optional('phone', string)
-  })
+  new Models.OrganizationalContact(
+    {
+      name: d.optional('name', string),
+      email: d.optional('email', string),
+      phone: d.optional('phone', string)
+    } satisfies Record<keyof Models.OptionalOrganizationalContactProperties, unknown>
+  )
 )
 
 const property = object<Models.Property, keyof Normalized.Property>(d =>
@@ -50,7 +53,7 @@ const attachment = object<Models.Attachment, keyof Normalized.Attachment>(d =>
     {
       contentType: d.optional('contentType', string),
       encoding: d.optional('encoding', enumeration(Enums.AttachmentEncoding))
-    }
+    } satisfies Record<keyof Models.OptionalAttachmentProperties, unknown>
   )
 )
 
@@ -106,7 +109,7 @@ const externalReference = object<Models.ExternalReference, keyof Normalized.Exte
     {
       comment: d.optional('comment', string),
       hashes: d.optional('hashes', hashes)
-    }
+    } satisfies Record<keyof Models.OptionalExternalReferenceProperties, unknown>
   )
 })
 
@@ -116,28 +119,32 @@ const swid = object<Models.SWID, keyof Normalized.SWID>(d =>
     d.required('name', string),
     {
       version: d.optional('version', string),
-      tagVersion: d.optional('tagVersion', integer),
+      tagVersion: d.optional('tagVersion', nonNegativeInteger),
       patch: d.optional('patch', boolean),
       text: d.optional('text', attachment),
       url: d.optional('url', string)
-    }
+    } satisfies Record<keyof Models.OptionalSWIDProperties, unknown>
   )
 )
 
 const organization = object<Models.OrganizationalEntity, keyof Normalized.OrganizationalEntity>(d =>
-  new Models.OrganizationalEntity({
-    name: d.optional('name', string),
-    url: new Set(d.array('url', string)),
-    contact: new Models.OrganizationalContactRepository(d.array('contact', contact))
-  })
+  new Models.OrganizationalEntity(
+    {
+      name: d.optional('name', string),
+      url: new Set(d.array('url', string)),
+      contact: new Models.OrganizationalContactRepository(d.array('contact', contact))
+    } satisfies Record<keyof Models.OptionalOrganizationalEntityProperties, unknown>
+  )
 )
 
 const evidence = object<Models.ComponentEvidence, keyof Normalized.ComponentEvidence>(d =>
-  new Models.ComponentEvidence({
-    licenses: new Models.LicenseRepository(d.array('licenses', license)),
-    copyright: new Models.CopyrightRepository(d.array('copyright',
-      object(c => c.required('text', string))))
-  })
+  new Models.ComponentEvidence(
+    {
+      licenses: new Models.LicenseRepository(d.array('licenses', license)),
+      copyright: new Models.CopyrightRepository(d.array('copyright',
+        object(c => c.required('text', string))))
+    } satisfies Record<keyof Models.OptionalComponentEvidenceProperties, unknown>
+  )
 )
 
 const lifecycle: Decoder<Models.Lifecycle> = (value, path) => {
@@ -152,7 +159,7 @@ const lifecycle: Decoder<Models.Lifecycle> = (value, path) => {
       d.required('name', string),
       {
         description: d.optional('description', string)
-      }
+      } satisfies Record<keyof Models.OptionalNamedLifecycleProperties, unknown>
     )
   )(value, path)
 }
@@ -165,9 +172,63 @@ const legacyTool: Decoder<Models.Tool> = object<Models.Tool, keyof Normalized.To
       version: d.optional('version', string),
       hashes: d.optional('hashes', hashes),
       externalReferences: new Models.ExternalReferenceRepository(d.array('externalReferences', externalReference))
-    }
+    } satisfies Record<keyof Models.OptionalToolProperties, unknown>
   )
 )
+
+const source = object<Models.Vulnerability.Source, keyof Normalized.Vulnerability.Source>(d =>
+  new Models.Vulnerability.Source(
+    {
+      name: d.optional('name', string),
+      url: d.optional('url', string)
+    } satisfies Record<keyof Models.Vulnerability.OptionalSourceProperties, unknown>
+  )
+)
+
+const rating = object<Models.Vulnerability.Rating, keyof Normalized.Vulnerability.Rating>(d =>
+  new Models.Vulnerability.Rating(
+    {
+      source: d.optional('source', source),
+      score: d.optional('score', number),
+      severity: d.optional('severity', enumeration(Enums.Vulnerability.Severity)),
+      method: d.optional('method', enumeration(Enums.Vulnerability.RatingMethod)),
+      vector: d.optional('vector', string),
+      justification: d.optional('justification', string)
+    } satisfies Record<keyof Models.Vulnerability.OptionalRatingProperties, unknown>
+  )
+)
+
+const analysis = object<Models.Vulnerability.Analysis, keyof Normalized.Vulnerability.Analysis>(d =>
+  new Models.Vulnerability.Analysis(
+    {
+      state: d.optional('state', enumeration(Enums.Vulnerability.AnalysisState)),
+      justification: d.optional('justification', enumeration(Enums.Vulnerability.AnalysisJustification)),
+      response: new Enums.Vulnerability.AnalysisResponseRepository(d.array('response', enumeration(Enums.Vulnerability.AnalysisResponse))),
+      detail: d.optional('detail', string)
+    } satisfies Record<keyof Models.Vulnerability.OptionalAnalysisProperties, unknown>
+  )
+)
+
+const affectedVersion: Decoder<Models.Vulnerability.AffectedVersion> = (value, path) => {
+  const options = (d: ObjectReader) => ({
+    status: d.optional('status', enumeration(Enums.Vulnerability.AffectStatus))
+  } satisfies Record<keyof Models.Vulnerability.OptionalAffectedVersionProperties, unknown>)
+
+  if (isObject(value) && 'version' in value) {
+    return object<Models.Vulnerability.AffectedSingleVersion, keyof Normalized.Vulnerability.AffectedSingleVersion>(d =>
+      new Models.Vulnerability.AffectedSingleVersion(
+        d.required('version', string),
+        options(d)
+      )
+    )(value, path)
+  }
+  return object<Models.Vulnerability.AffectedVersionRange, keyof Normalized.Vulnerability.AffectedVersionRange>(d =>
+    new Models.Vulnerability.AffectedVersionRange(
+      d.required('range', string),
+      options(d)
+    )
+  )(value, path)
+}
 
 
 // #endregion Common decoders
@@ -207,8 +268,9 @@ class Context {
           metadata: d.optional('metadata', this.#decoders.metadata),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
           services: new Models.ServiceRepository(d.array('services', this.#decoders.service)),
+          vulnerabilities: new Models.Vulnerability.VulnerabilityRepository(d.array('vulnerabilities', this.#decoders.vulnerability)),
         } satisfies Record<
-          Exclude<keyof Models.OptionalBomProperties, 'vulnerabilities'>,
+          keyof Models.OptionalBomProperties,
           unknown
         >
       )
@@ -220,7 +282,9 @@ class Context {
     component: Decoder<Models.Component>
     metadata: Decoder<Models.Metadata>
     service: Decoder<Models.Service>
-    tools: Decoder<Models.Tools>
+    tools: Decoder<Models.Tools>,
+    vulnerability: Decoder<Models.Vulnerability.Vulnerability>,
+    affect: Decoder<Models.Vulnerability.Affect>
   } = {
     metadata: object<Models.Metadata, keyof Normalized.Metadata>(d =>
       new Models.Metadata(
@@ -306,6 +370,47 @@ class Context {
               } satisfies Record<Exclude<keyof Models.OptionalToolsProperties, 'tools'>, unknown>
             )
           )(value, path),
+
+    vulnerability: object<Models.Vulnerability.Vulnerability, keyof Normalized.Vulnerability>(d =>
+      new Models.Vulnerability.Vulnerability(
+        {
+          bomRef: d.optional('bom-ref', string),
+          id: d.optional('id', string),
+          source: d.optional('source', source),
+          references: new Models.Vulnerability.ReferenceRepository(d.array('references',
+            object(r => new Models.Vulnerability.Reference(r.required('id', string), r.required('source', source))))),
+          ratings: new Models.Vulnerability.RatingRepository(d.array('ratings', rating)),
+          cwes: new CweRepository(d.array('cwes', positiveInteger)),
+          description: d.optional('description', string),
+          detail: d.optional('detail', string),
+          recommendation: d.optional('recommendation', string),
+          advisories: new Models.Vulnerability.AdvisoryRepository(d.array('advisories',
+            object(a => new Models.Vulnerability.Advisory(a.required('url', string), { title: a.optional('title', string) })))),
+          created: d.optional('created', date),
+          published: d.optional('published', date),
+          updated: d.optional('updated', date),
+          credits: d.optional('credits', object(c => new Models.Vulnerability.Credits({
+            organizations: new Models.OrganizationalEntityRepository(c.array('organizations', organization)),
+            individuals: new Models.OrganizationalContactRepository(c.array('individuals', contact))
+          }))),
+          tools: d.optional('tools', this.#decoders.tools),
+          analysis: d.optional('analysis', analysis),
+          affects: new Models.Vulnerability.AffectRepository(d.array('affects', this.#decoders.affect)),
+          properties: new Models.PropertyRepository(d.array('properties', property))
+        } satisfies Record<keyof Models.Vulnerability.OptionalVulnerabilityProperties, unknown>
+      )
+    ),
+
+    affect: object<Models.Vulnerability.Affect, keyof Normalized.Vulnerability.Affect>(d => {
+      const ref = d.required('ref', string)
+      return new Models.Vulnerability.Affect(
+        Models.BomLinkElement.isValid(ref) ? new Models.BomLinkElement(ref) : new Models.BomRef(ref),
+        {
+          versions: new Models.Vulnerability.AffectedVersionRepository(d.array('versions', affectedVersion))
+        } satisfies Record<keyof Models.Vulnerability.OptionalAffectProperties, unknown>
+      )
+    }),
+
 
   }
 

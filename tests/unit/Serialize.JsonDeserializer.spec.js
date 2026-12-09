@@ -75,7 +75,7 @@ suite("unit: Serialize.JsonDeserializer", () => {
     const bom = createComplexStructure()
     // bom.metadata = new Models.Metadata();
     // bom.services = new Models.ServiceRepository();
-    bom.vulnerabilities = new Models.Vulnerability.VulnerabilityRepository();
+    // bom.vulnerabilities = new Models.Vulnerability.VulnerabilityRepository();
 
     const normalized = jsonSerializer.serialize(bom, {})  
     const roundTripped = jsonSerializer.serialize(denormalizer.deserialize(normalized), {})
