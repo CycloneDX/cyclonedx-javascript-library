@@ -23,30 +23,36 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import * as Enums from '../../enums';
 import * as Models from '../../models'
 import type { Decoder } from './_read'
-import { object, string, enumeration, integer, panic } from './_read'
+import { object, string, enumeration, integer, panic, array, boolean } from './_read'
 import { Version } from '../../spec/enums'
 import { Normalized } from './types';
 import { isObject } from '../../_helpers/object';
 
 // #region Common decoders
-const contact = object<Models.OrganizationalContact, keyof Normalized.OrganizationalContact>(d => new Models.OrganizationalContact({
-  name: d.optional('name', string),
-  email: d.optional('email', string),
-  phone: d.optional('phone', string)
-}))
+const contact = object<Models.OrganizationalContact, keyof Normalized.OrganizationalContact>(d =>
+  new Models.OrganizationalContact({
+    name: d.optional('name', string),
+    email: d.optional('email', string),
+    phone: d.optional('phone', string)
+  })
+)
 
-const property = object<Models.Property, keyof Normalized.Property>(d => new Models.Property(
-  d.required('name', string),
-  d.optional('value', string) ?? ''
-))
+const property = object<Models.Property, keyof Normalized.Property>(d =>
+  new Models.Property(
+    d.required('name', string),
+    d.optional('value', string) ?? ''
+  )
+)
 
-const attachment = object<Models.Attachment, keyof Normalized.Attachment>(d => new Models.Attachment(
-  d.optional('content', string) ?? '',
-  {
-    contentType: d.optional('contentType', string),
-    encoding: d.optional('encoding', enumeration(Enums.AttachmentEncoding))
-  }
-))
+const attachment = object<Models.Attachment, keyof Normalized.Attachment>(d =>
+  new Models.Attachment(
+    d.optional('content', string) ?? '',
+    {
+      contentType: d.optional('contentType', string),
+      encoding: d.optional('encoding', enumeration(Enums.AttachmentEncoding))
+    }
+  )
+)
 
 const licenseExpression = object<Models.LicenseExpression, keyof Normalized.LicenseExpression>(d => {
   const result = new Models.LicenseExpression(d.required('expression', string))
@@ -75,6 +81,64 @@ const license: Decoder<Models.License> = (value, path) =>
   isObject(value) && Object.hasOwn(value, 'expression')
     ? licenseExpression(value, path)
     : namedOrSpdxLicense(value, path)
+
+const hash: Decoder<Models.Hash> = object<Models.Hash, keyof Normalized.Hash>(d => [
+  d.required('alg', enumeration(Enums.HashAlgorithm)),
+  d.required('content', string)
+])
+
+const hashes: Decoder<Models.HashDictionary> = (value, path) => {
+  const entries = array(hash)(value, path)
+  const result = new Models.HashDictionary(entries)
+  if (result.size !== entries.length) {
+    panic(path, 'duplicate hash algorithm')
+  }
+  return result
+}
+
+const externalReference = object<Models.ExternalReference, keyof Normalized.ExternalReference>(d => {
+  const url = d.required('url', string)
+  return new Models.ExternalReference(
+    Models.BomLinkElement.isValid(url)
+      ? new Models.BomLinkElement(url)
+      : Models.BomLinkDocument.isValid(url) ? new Models.BomLinkDocument(url) : url,
+    d.required('type', enumeration(Enums.ExternalReferenceType)),
+    {
+      comment: d.optional('comment', string),
+      hashes: d.optional('hashes', hashes)
+    }
+  )
+})
+
+const swid = object<Models.SWID, keyof Normalized.SWID>(d =>
+  new Models.SWID(
+    d.required('tagId', string),
+    d.required('name', string),
+    {
+      version: d.optional('version', string),
+      tagVersion: d.optional('tagVersion', integer),
+      patch: d.optional('patch', boolean),
+      text: d.optional('text', attachment),
+      url: d.optional('url', string)
+    }
+  )
+)
+
+const organization = object<Models.OrganizationalEntity, keyof Normalized.OrganizationalEntity>(d =>
+  new Models.OrganizationalEntity({
+    name: d.optional('name', string),
+    url: new Set(d.array('url', string)),
+    contact: new Models.OrganizationalContactRepository(d.array('contact', contact))
+  })
+)
+
+const evidence = object<Models.ComponentEvidence, keyof Normalized.ComponentEvidence>(d =>
+  new Models.ComponentEvidence({
+    licenses: new Models.LicenseRepository(d.array('licenses', license)),
+    copyright: new Models.CopyrightRepository(d.array('copyright',
+      object(c => c.required('text', string))))
+  })
+)
 
 // #endregion Common decoders
 
@@ -136,9 +200,14 @@ class Context {
           version: d.optional('version', string),
           // TODO: CPE decoder?
           cpe: d.optional('cpe', string),
+          hashes: d.optional('hashes', hashes),
           properties: new Models.PropertyRepository(d.array('properties', property)),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
-          licenses: new Models.LicenseRepository(d.array('licenses', license))
+          licenses: new Models.LicenseRepository(d.array('licenses', license)),
+          externalReferences: new Models.ExternalReferenceRepository(d.array('externalReferences', externalReference)),
+          supplier: d.optional('supplier', organization),
+          swid: d.optional('swid', swid),
+          evidence: d.optional('evidence', evidence)
         }
       )
     })

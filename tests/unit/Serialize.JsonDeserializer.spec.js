@@ -21,7 +21,9 @@ const assert = require("node:assert/strict")
 
 const { suite, test } = require("mocha")
 
-const { Serialize, Spec, Enums } = require("../../")
+const { Serialize, Spec, Enums, Models } = require("../../")
+
+const { createComplexStructure } = require('../_data/models')
 
 const {
   JsonDeserializer,
@@ -69,88 +71,15 @@ suite("unit: Serialize.JsonDeserializer", () => {
     assert.deepEqual(actual, { ...actual, ...withVersionAndSerial })
   })
 
-  test("handles nested BOM components", () => {
-    const withComponents = {
-      ...minimal,
-      components: [
-        {
-          type: Enums.ComponentType.Container,
-          name: "example-component",
-          'bom-ref': "bom-ref",
-          author: "author",
-          authors: [
-            {
-              name: "author-name",
-              email: "author@example.com",
-              phone: "123-456-7890"
-            }
-          ],
-          copyright: "copyright",
-          description: "description",
-          group: "group",
-          publisher: "publisher",
-          purl: "purl",
-          scope: Enums.ComponentScope.Required,
-          version: "1.0.0",
-          cpe: "cpe:2.3:a:microsoft:internet_explorer:8.0.6001:beta:*:*:*:*:*:*",
-          properties: [
-            {
-              name: "p-name",
-              value: "p-value"
-            }
-          ],
-          components: [
-            {
-              type: Enums.ComponentType.Library,
-              name: "nested-component",
-              'bom-ref': "nested-bom-ref",
-              version: "3.2.1",
-              components: [
-                {
-                  type: Enums.ComponentType.Library,
-                  name: "nested-nested-component",
-                  'bom-ref': "nested-nested-bom-ref",
-                  version: "1.2.3"
-                }
-              ]
-            }
-          ],
-          licenses: [
-            { 
-              license: {
-                id: "MIT"
-              }
-            },
-            {
-              license: {
-                name: "Custom License",
-                acknowledgement: Enums.LicenseAcknowledgement.Declared,
-                text: {
-                  contentType: "text/plain",
-                  content: "Custom License Text"
-                },
-                url: "https://example.com/custom-license",
-                properties: [
-                  {
-                    name: "custom-property",
-                    value: "custom-value"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    }
-    const denormalized = denormalizer.deserialize(JSON.stringify(withComponents))
-    const normalized = jsonSerializer.serialize(denormalized)
-    const roundTrippedDenormalized = denormalizer.deserialize(normalized)
-    const roundTrippedNormalized = jsonSerializer.serialize(
-      roundTrippedDenormalized,
-    )
-    assert.deepEqual(denormalized, roundTrippedDenormalized)
-    assert.equal(normalized, roundTrippedNormalized)
-    const actual = JSON.parse(normalized)
-    assert.deepEqual(actual, { ...actual, ...withComponents })
+  test('handles complex structure round trip', () => {
+    const bom = createComplexStructure()
+    bom.metadata = new Models.Metadata();
+    bom.services = new Models.ServiceRepository();
+    bom.vulnerabilities = new Models.Vulnerability.VulnerabilityRepository();
+
+    const normalized = jsonSerializer.serialize(bom, {})  
+    const roundTripped = jsonSerializer.serialize(denormalizer.deserialize(normalized), {})
+    // Fails due to dependencies atm
+    assert.equal(roundTripped, normalized)
   })
 })

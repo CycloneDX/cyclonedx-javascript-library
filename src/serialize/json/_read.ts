@@ -57,6 +57,13 @@ export function string(value: unknown, path: string): string {
   return value
 }
 
+export function boolean(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') {
+    panic(path, `expected boolean`)
+  }
+  return value
+}
+
 export function enumeration<T>(mapping: Record<string, T>): Decoder<T> {
   return (value: unknown, path: string): T => {
     const result = Object.values(mapping).find(item => item === value)
