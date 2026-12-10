@@ -19,14 +19,14 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 
 import type { Bom } from '../models'
 import type * as OptionalFeature from '../optionalFeature'
-import { BomDenormalizer } from './json/denormalize'
+import { BomDenormalizer, type BomDenormalizerOptions } from './json/denormalize'
 
 export class JsonDeserializer {
   static readonly cannot: OptionalFeature.Cannot = false
 
-  deserialize (data: string): Bom {
+  deserialize (data: string, options: BomDenormalizerOptions = {}): Bom {
     const parsed: unknown = JSON.parse(data)
-    return new BomDenormalizer().denormalize(parsed)
+    return new BomDenormalizer().denormalize(parsed, options)
   }
 }
 

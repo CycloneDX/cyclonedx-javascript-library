@@ -23,7 +23,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import * as Enums from '../../enums';
 import * as Models from '../../models'
 import type { Decoder, ObjectReader } from './_read'
-import { object, string, enumeration, integer, panic, array, boolean, date, positiveInteger, number, nonNegativeInteger } from './_read'
+import { JsonPath, object, string, enumeration, integer, panic, array, boolean, date, positiveInteger, number, nonNegativeInteger } from './_read'
 import { Version } from '../../spec/enums'
 import { CweRepository } from '../../types/cwe'
 import { Normalized } from './types';
@@ -233,20 +233,30 @@ const affectedVersion: Decoder<Models.Vulnerability.AffectedVersion> = (value, p
 
 // #endregion Common decoders
 
+export interface BomDenormalizerOptions {
+  strictRefs?: boolean
+  strictProps?: boolean
+}
 
 export class BomDenormalizer {
 
-  denormalize(data: unknown) {
-    return new Context().decode(data);
+  denormalize(data: unknown, options: BomDenormalizerOptions) {
+    return new Context(options).decode(data);
   }
 }
 
+
 class Context {
+  #bomRef: BomRefRegistry
+
+  constructor(readonly options: BomDenormalizerOptions) {
+    this.#bomRef = new BomRefRegistry(options);
+  }
 
   decode(data: unknown): Models.Bom {
     return object<Models.Bom, keyof Normalized.Bom>(d => {
       if (d.required('bomFormat', string) !== 'CycloneDX') {
-        panic(`${d.path}.bomFormat`, `expected CycloneDX`)
+        panic(d.path.key('bomFormat'), `expected CycloneDX`)
       }
 
       d.required('specVersion', enumeration({
@@ -260,7 +270,7 @@ class Context {
 
       d.optional('$schema', string)
       // TODO: ensure tsc errors when a prop is missed, e.g. use "satisfies"
-      return new Models.Bom(
+      const bom = new Models.Bom(
         {
           // TODO: use a positive integer decoder?
           version: d.optional('version', integer),
@@ -274,17 +284,21 @@ class Context {
           unknown
         >
       )
-    })(data, '$')
+
+      d.array('dependencies', this.#decoders.dependency)
+
+      return bom;
+    })(data, new JsonPath('$', { rejectUnknownProperties: this.options.strictProps }))
   }
 
-  // For now we keep the certain decoders in class, as dependency handling might require access to the context
   readonly #decoders: {
     component: Decoder<Models.Component>
     metadata: Decoder<Models.Metadata>
     service: Decoder<Models.Service>
     tools: Decoder<Models.Tools>,
     vulnerability: Decoder<Models.Vulnerability.Vulnerability>,
-    affect: Decoder<Models.Vulnerability.Affect>
+    affect: Decoder<Models.Vulnerability.Affect>,
+    dependency: Decoder<Normalized.Dependency>
   } = {
     metadata: object<Models.Metadata, keyof Normalized.Metadata>(d =>
       new Models.Metadata(
@@ -305,8 +319,8 @@ class Context {
       )
     ),
 
-    component: object<Models.Component, keyof Normalized.Component>(d =>
-      new Models.Component(
+    component: object<Models.Component, keyof Normalized.Component>(d => {
+      const component = new Models.Component(
         d.required('type', enumeration(Enums.ComponentType)),
         d.required('name', string),
         {
@@ -335,10 +349,16 @@ class Context {
           unknown
         >
       )
-    ),
+      if (!d.path.toString().includes('$.metadata.tools')) {
+        this.#bomRef.register(component, d.path)
+      } else {
+        console.log(`Skipping BOM ref registration for component at path: ${d.path}, name: ${component.name}`)
+      }
+      return component
+    }),
 
-    service: object<Models.Service, keyof Normalized.Service>(d =>
-      new Models.Service(
+    service: object<Models.Service, keyof Normalized.Service>(d => {
+      const service = new Models.Service(
         d.required('name', string),
         {
           bomRef: d.optional('bom-ref', string),
@@ -352,7 +372,11 @@ class Context {
           services: new Models.ServiceRepository(d.array('services', this.#decoders.service))
         } satisfies Record<Exclude<keyof Models.OptionalServiceProperties, 'dependencies'>, unknown>
       )
-    ),
+      if (!d.path.toString().includes('$.metadata.tools')) {
+        this.#bomRef.register(service, d.path)
+      }
+      return service
+    }),
 
     tools: (value, path) =>
       Array.isArray(value)
@@ -403,6 +427,7 @@ class Context {
 
     affect: object<Models.Vulnerability.Affect, keyof Normalized.Vulnerability.Affect>(d => {
       const ref = d.required('ref', string)
+      // TODO: should we try to resolve the link ref?
       return new Models.Vulnerability.Affect(
         Models.BomLinkElement.isValid(ref) ? new Models.BomLinkElement(ref) : new Models.BomRef(ref),
         {
@@ -411,9 +436,73 @@ class Context {
       )
     }),
 
+    dependency: (value, path)=> {
+      const dependency = object<Normalized.Dependency, keyof Normalized.Dependency>(d => ({
+        ref: d.required('ref', string),
+        dependsOn: d.array('dependsOn', string)
+      }))(value, path)
+
+      const owner = this.#bomRef.resolveOwner(dependency.ref, path.key('ref'))
+      for (const [i, target] of (dependency.dependsOn ?? []).entries()) {
+        const resolvedRef = this.#bomRef.resolve(target, path.key(`dependsOn[${i}]`));
+        if (resolvedRef) {
+          owner?.dependencies.add(resolvedRef)
+        }
+      }
+      return dependency;
+    }
 
   }
 
 }
 
+// TODO: clarify whether vulnerabilities should be registered
+type RefModel =
+  | Models.Component
+  | Models.Service
+
+type DependencyOwner = Models.Component | Models.Service
+
+interface BomRefRegistryOptions {
+  strictRefs?: boolean
+}
+
+class BomRefRegistry {
+  readonly #refs = new Map<string, Models.BomRef>()
+  readonly #owners = new Map<string, DependencyOwner>()
+
+  constructor(readonly options: BomRefRegistryOptions = {}) {}
+
+  register(model: RefModel, path: JsonPath): void {
+    const ref = model.bomRef.value
+    if (ref === undefined) {
+      return
+    }
+    if (this.options.strictRefs && (ref.length === 0 || this.#refs.has(ref))) {
+      panic(path.key('bom-ref'), 'empty or duplicate reference')
+    }
+
+    this.#refs.set(ref, model.bomRef)
+
+    if (model instanceof Models.Component || model instanceof Models.Service) {
+      this.#owners.set(ref, model)
+    }
+  }
+
+  resolve(ref: string, path: JsonPath): Models.BomRef | undefined {
+    const result = this.#refs.get(ref)
+    if (this.options.strictRefs && result === undefined) {
+      panic(path, `unresolved reference: ${ref}`)
+    }
+    return result
+  }
+
+  resolveOwner(ref: string, path: JsonPath): DependencyOwner | undefined {
+    const result = this.#owners.get(ref)
+    if (this.options.strictRefs && result === undefined) {
+      panic(path, `unresolved dependency owner: ${ref}`)
+    }
+    return result
+  }
+}
 
