@@ -17,6 +17,6 @@ SPDX-License-Identifier: Apache-2.0
 Copyright (c) OWASP Foundation. All Rights Reserved.
 */
 
+export * as Denormalize from './denormalize'
 export * as Normalize from './normalize'
 export * as Types from './types'
-// export * as Denormalize from './denormalize' // @TODO
