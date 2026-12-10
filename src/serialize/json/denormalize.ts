@@ -23,7 +23,7 @@ Copyright (c) OWASP Foundation. All Rights Reserved.
 import * as Enums from '../../enums';
 import * as Models from '../../models'
 import type { Decoder, ObjectReader } from './_read'
-import { JsonPath, object, string, enumeration, integer, panic, array, boolean, date, positiveInteger, number, nonNegativeInteger } from './_read'
+import { JsonPath, object, string, enumeration, panic, array, boolean, date, number, nonNegativeInteger, positiveInteger } from './_read'
 import { Version } from '../../spec/enums'
 import { CweRepository } from '../../types/cwe'
 import { Normalized } from './types';
@@ -272,8 +272,7 @@ class Context {
       // TODO: ensure tsc errors when a prop is missed, e.g. use "satisfies"
       const bom = new Models.Bom(
         {
-          // TODO: use a positive integer decoder?
-          version: d.optional('version', integer),
+          version: d.optional('version', positiveInteger),
           serialNumber: d.optional('serialNumber', string),
           metadata: d.optional('metadata', this.#decoders.metadata),
           components: new Models.ComponentRepository(d.array('components', this.#decoders.component)),
