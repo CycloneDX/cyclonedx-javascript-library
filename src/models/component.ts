@@ -29,6 +29,7 @@ import { CopyrightRepository} from './copyright'
 import { ExternalReferenceRepository } from './externalReference'
 import { HashDictionary } from './hash'
 import { LicenseRepository } from './license'
+import { OrganizationalContactRepository } from './organizationalContact'
 import type { OrganizationalEntity } from './organizationalEntity'
 import { PropertyRepository } from './property'
 import type { SWID } from './swid'
@@ -36,6 +37,7 @@ import type { SWID } from './swid'
 export interface OptionalComponentProperties {
   bomRef?: BomRef['value']
   author?: Component['author']
+  authors?: Component['authors']
   copyright?: Component['copyright']
   description?: Component['description']
   externalReferences?: Component['externalReferences']
@@ -60,6 +62,7 @@ export class Component implements Comparable<Component> {
   type: ComponentType
   name: string
   author?: string
+  authors: OrganizationalContactRepository
   copyright?: Copyright
   description?: string
   externalReferences: ExternalReferenceRepository
@@ -93,6 +96,7 @@ export class Component implements Comparable<Component> {
     this.name = name
     this.supplier = op.supplier
     this.author = op.author
+    this.authors = op.authors ?? new OrganizationalContactRepository()
     this.copyright = op.copyright
     this.externalReferences = op.externalReferences ?? new ExternalReferenceRepository()
     this.group = op.group

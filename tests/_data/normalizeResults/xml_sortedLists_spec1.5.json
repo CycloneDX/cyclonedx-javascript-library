@@ -404,6 +404,21 @@
           "name": "component",
           "attributes": {
             "type": "library",
+            "bom-ref": "component-with-authors"
+          },
+          "children": [
+            {
+              "type": "element",
+              "name": "name",
+              "children": "component-with-authors"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "name": "component",
+          "attributes": {
+            "type": "library",
             "bom-ref": "component-with-licenseExpression"
           },
           "children": [
@@ -1462,6 +1477,14 @@
           "name": "dependency",
           "attributes": {
             "ref": "a-component"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "name": "dependency",
+          "attributes": {
+            "ref": "component-with-authors"
           },
           "children": []
         },

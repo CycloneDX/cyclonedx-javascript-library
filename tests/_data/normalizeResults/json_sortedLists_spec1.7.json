@@ -130,6 +130,21 @@
     },
     {
       "type": "library",
+      "name": "component-with-authors",
+      "bom-ref": "component-with-authors",
+      "authors": [
+        {
+          "name": "A. Author",
+          "email": "a.author@example.com"
+        },
+        {
+          "name": "B. Author",
+          "email": "b.author@example.com"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "component-with-licenseExpression",
       "bom-ref": "component-with-licenseExpression",
       "licenses": [
@@ -489,6 +504,9 @@
   "dependencies": [
     {
       "ref": "a-component"
+    },
+    {
+      "ref": "component-with-authors"
     },
     {
       "ref": "component-with-licenseExpression"
