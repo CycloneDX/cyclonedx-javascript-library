@@ -8,7 +8,11 @@ All notable changes to this project will be documented in this file.
 
 * Added
   * Support `Component.authors` ([#1551] via [#1550])
+* Fixed
+  * Serialization of `SpdxLicense` with unknown id keeps `text`, `acknowledgement` and `properties` ([#1539] via [#1540])
 
+[#1539]: https://github.com/CycloneDX/cyclonedx-javascript-library/issues/1539
+[#1540]: https://github.com/CycloneDX/cyclonedx-javascript-library/pull/1540
 [#1550]: https://github.com/CycloneDX/cyclonedx-javascript-library/pull/1550
 [#1551]: https://github.com/CycloneDX/cyclonedx-javascript-library/issues/1551
 
