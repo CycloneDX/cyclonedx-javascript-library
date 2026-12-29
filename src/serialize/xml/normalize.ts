@@ -26,6 +26,7 @@ import type { SortableIterable } from '../../_helpers/sortable'
 import type { Stringable } from '../../_helpers/stringable'
 import { treeIteratorSymbol } from '../../_helpers/tree'
 import { escapeUri } from '../../_helpers/uri'
+import { ExternalReferenceType } from '../../enums/externalReferenceType'
 import type * as Models from '../../models'
 import { Tool, ToolRepository } from "../../models";
 import { LicenseExpression, NamedLicense, SpdxLicense } from '../../models/license'
@@ -836,13 +837,15 @@ export class ExternalReferenceNormalizer extends BaseXmlNormalizer<Models.Extern
           children: this._factory.makeForHash().normalizeIterable(data.hashes, options, 'hash')
         }
       : undefined
-    return this._factory.spec.supportsExternalReferenceType(data.type) &&
-    XmlSchema.isAnyURI(url)
+    return XmlSchema.isAnyURI(url)
       ? {
           type: 'element',
           name: elementName,
           attributes: {
-            type: data.type
+            // prevent information loss: types unknown to the spec version are rendered as "other"
+            type: this._factory.spec.supportsExternalReferenceType(data.type)
+              ? data.type
+              : ExternalReferenceType.Other
           },
           children: [
             makeTextElement(url, 'url'),

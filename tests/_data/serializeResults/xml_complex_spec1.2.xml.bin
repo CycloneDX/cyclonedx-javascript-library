@@ -201,6 +201,9 @@
                 <reference type="distribution">
                     <url>https://localhost/download/acme.tar.gz</url>
                 </reference>
+                <reference type="other">
+                    <url>./other/file</url>
+                </reference>
                 <reference type="support">
                     <url>https://localhost/acme/support</url>
                 </reference>

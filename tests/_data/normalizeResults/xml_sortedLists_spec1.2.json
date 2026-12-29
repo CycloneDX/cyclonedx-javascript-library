@@ -927,6 +927,20 @@
                   "type": "element",
                   "name": "reference",
                   "attributes": {
+                    "type": "other"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "name": "url",
+                      "children": "./other/file"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "name": "reference",
+                  "attributes": {
                     "type": "support"
                   },
                   "children": [

@@ -342,6 +342,10 @@
           ]
         },
         {
+          "url": "./other/file",
+          "type": "other"
+        },
+        {
           "url": "https://localhost/acme/support",
           "type": "support"
         },

@@ -26,6 +26,7 @@ import type { SortableIterable } from '../../_helpers/sortable'
 import type { Stringable } from '../../_helpers/stringable'
 import { treeIteratorSymbol } from '../../_helpers/tree'
 import { escapeUri } from '../../_helpers/uri'
+import { ExternalReferenceType } from '../../enums/externalReferenceType'
 import type * as Models from '../../models'
 import { LicenseExpression, NamedLicense, SpdxLicense } from '../../models/license'
 import { NamedLifecycle } from '../../models/lifecycle'
@@ -626,16 +627,17 @@ export class SWIDNormalizer extends BaseJsonNormalizer<Models.SWID> {
 
 export class ExternalReferenceNormalizer extends BaseJsonNormalizer<Models.ExternalReference> {
   normalize (data: Models.ExternalReference, options: NormalizerOptions): Normalized.ExternalReference | undefined {
-    return this._factory.spec.supportsExternalReferenceType(data.type)
-      ? {
-          url: escapeUri(data.url.toString()),
-          type: data.type,
-          hashes: this._factory.spec.supportsExternalReferenceHashes && data.hashes.size > 0
-            ? this._factory.makeForHash().normalizeIterable(data.hashes, options)
-            : undefined,
-          comment: data.comment || undefined
-        }
-      : undefined
+    return {
+      url: escapeUri(data.url.toString()),
+      // prevent information loss: types unknown to the spec version are rendered as "other"
+      type: this._factory.spec.supportsExternalReferenceType(data.type)
+        ? data.type
+        : ExternalReferenceType.Other,
+      hashes: this._factory.spec.supportsExternalReferenceHashes && data.hashes.size > 0
+        ? this._factory.makeForHash().normalizeIterable(data.hashes, options)
+        : undefined,
+      comment: data.comment || undefined
+    }
   }
 
   normalizeIterable (data: SortableIterable<Models.ExternalReference>, options: NormalizerOptions): Normalized.ExternalReference[] {
